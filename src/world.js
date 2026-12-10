@@ -1,5 +1,6 @@
 const db = require("./database");
 const crypto = require("node:crypto");
+const customers = require("./customers");
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS world_events (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
@@ -96,6 +97,7 @@ function tick(force=false){
   const line=employeeLines[Math.floor(Math.random()*employeeLines.length)];
   db.prepare("INSERT INTO employee_chat (employee,message) VALUES (?,?)").run(...line);
  }
+ customers.tick(force);
 }
 function dashboard(){
  ensureDaily();
@@ -103,7 +105,8 @@ function dashboard(){
  return {
   events:db.prepare("SELECT * FROM world_events ORDER BY id DESC LIMIT 15").all(),
   chat:db.prepare("SELECT * FROM employee_chat ORDER BY id DESC LIMIT 25").all().reverse(),
-  relationships:db.prepare("SELECT user_name,affinity,visits,last_seen FROM npc_relationships ORDER BY last_seen DESC LIMIT 12").all(),
+  relationships:db.prepare("SELECT user_name,affinity,loyalty,visits,last_seen,life_stage,referred_by FROM npc_relationships ORDER BY last_seen DESC LIMIT 12").all(),
+  customerHub:customers.dashboard(),
   achievements:db.prepare("SELECT * FROM achievements ORDER BY unlocked_at IS NULL, title").all(),
   office:db.prepare("SELECT * FROM office_items ORDER BY price").all(),
   daily,
@@ -111,6 +114,7 @@ function dashboard(){
  };
 }
 function recordCustomer(profile){
+ customers.recordVisit(profile);
  const existing=db.prepare("SELECT * FROM npc_relationships WHERE user_name=?").get(profile.name);
  if(existing){
   db.prepare("UPDATE npc_relationships SET visits=visits+1,last_seen=CURRENT_TIMESTAMP,profile_json=? WHERE user_name=?").run(JSON.stringify(profile),profile.name);
@@ -125,6 +129,7 @@ function recordCustomer(profile){
  advanceDaily("Conversation starter");
 }
 function recordClose(profile,rating){
+ customers.recordReview(profile,rating);
  const affinity=Math.max(0,Math.min(100,50+(Number(rating)-3)*12));
  db.prepare("UPDATE npc_relationships SET affinity=?,last_seen=CURRENT_TIMESTAMP WHERE user_name=?").run(affinity,profile.name);
  if(Number(rating)===5)unlock("five_star");
@@ -180,4 +185,4 @@ function action(type){
  if(type==="night")unlock("night_shift");
 }
 function teamMessage(){const lines=employeeLines[Math.floor(Math.random()*employeeLines.length)];db.prepare("INSERT INTO employee_chat (employee,message) VALUES (?,?)").run(...lines);return {success:true};}
-module.exports={dashboard,tick,recordCustomer,recordClose,returningCustomer,startGame,answerGame,purchaseOffice,action,teamMessage,addFeed};
+module.exports={dashboard,tick,recordCustomer,recordClose,returningCustomer,startGame,answerGame,purchaseOffice,action,teamMessage,addFeed,openCustomerInboxItem:customers.openInboxItem,markCustomerInboxRead:customers.markRead};
