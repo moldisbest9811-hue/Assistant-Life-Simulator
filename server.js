@@ -6,7 +6,7 @@ const { generateUser, generateReply } = require("./src/gemini");
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
-app.use(express.static(path.join(__dirname, "public")));
+const app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "Assistant Life Simulator" }));
 app.get("/api/state", (_req, res) => res.json(state()));
@@ -50,29 +50,49 @@ app.post("/api/users/new", async (_req, res) => {
   }
 });
 
+const conversationsGenerating = new Set();
+
 app.post("/api/conversations/:id/messages", async (req, res) => {
   const conversation = getConversation(req.params.id);
   if (!conversation) return res.status(404).json({ error: "Conversation not found." });
   if (conversation.status !== "open") return res.status(409).json({ error: "This conversation is closed." });
+  if (conversationsGenerating.has(conversation.id)) {
+    return res.status(409).json({ error: "This user is already replying. Please wait a moment." });
+  }
+
   const content = String(req.body.content || "").trim().slice(0, 6000);
   if (!content) return res.status(400).json({ error: "Message cannot be empty." });
 
-  addMessage(conversation.id, "assistant", content);
-  const currentState = state();
+  conversationsGenerating.add(conversation.id);
   try {
+    const currentState = state();
+    const history = [...conversation.messages, { role: "assistant", content }];
     let generated;
     try {
-      generated = await generateReply(conversation.profile, getConversation(conversation.id).messages, content, currentState.model_level, currentState.upgrades);
+      generated = await generateReply(conversation.profile, history, content, currentState.model_level, currentState.upgrades);
     } catch (error) {
-      console.warn("Gemini reply unavailable; using temporary fallback:", error.message);
+      console.warn("NPC reply generation failed:", error.message);
+      return res.status(503).json({
+        error: "Gemini is temporarily unavailable. Your message wasn't sent—please try again in a moment.",
+        retryable: true
+      });
     }
-    const fallback = "I'm not sure how to respond to that yet. Could you explain what you mean?";
-    const reply = String(generated?.message || fallback).trim().slice(0, 2000);
+
+    const reply = String(generated?.message || "").trim().slice(0, 2000);
+    if (!reply) {
+      return res.status(502).json({ error: "The user didn't generate a reply. Your message wasn't sent; please try again.", retryable: true });
+    }
+
+    // Save both messages only after generation succeeds. Failed API calls never become fake NPC dialogue.
+    addMessage(conversation.id, "assistant", content);
     addMessage(conversation.id, "user", reply);
-    res.json({ conversation: getConversation(conversation.id), shouldEnd: Boolean(generated?.shouldEnd), endReason: generated?.endReason || "" });
+    const updated = getConversation(conversation.id);
+    res.json({ conversation: updated, shouldEnd: Boolean(generated?.shouldEnd), endReason: generated?.endReason || "" });
   } catch (error) {
     console.error(error);
-    res.status(502).json({ error: "The user's reply could not be generated. Your message was saved; try again." });
+    res.status(500).json({ error: "The message could not be saved. Please try again." });
+  } finally {
+    conversationsGenerating.delete(conversation.id);
   }
 });
 
