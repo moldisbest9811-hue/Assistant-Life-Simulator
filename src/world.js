@@ -105,6 +105,12 @@ function recordCustomer(profile){
  if(count>=1)unlock("first_chat");
  const returning=db.prepare("SELECT visits FROM npc_relationships WHERE user_name=?").get(profile.name);
  if(returning?.visits>1)unlock("regular");
+ const daily=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());
+ if(daily?.title==="Conversation starter"&&!daily.claimed){
+  db.prepare("UPDATE daily_challenges SET progress=MIN(target,progress+1) WHERE day=?").run(today());
+  const updated=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());
+  if(updated.progress>=updated.target){db.prepare("UPDATE game_state SET balance=balance+? WHERE id=1").run(updated.reward);db.prepare("UPDATE daily_challenges SET claimed=1 WHERE day=?").run(today());addFeed("Challenge","Daily challenge completed","You earned $"+updated.reward+" for: "+updated.title+".");}
+ }
 }
 function recordClose(profile,rating){
  const affinity=Math.max(0,Math.min(100,50+(Number(rating)-3)*12));
@@ -118,13 +124,20 @@ function recordClose(profile,rating){
  if(c && c.progress>=c.target && !c.claimed){db.prepare("UPDATE game_state SET balance=balance+? WHERE id=1").run(c.reward);db.prepare("UPDATE daily_challenges SET claimed=1 WHERE day=?").run(day);addFeed("Challenge","Daily challenge completed", "You earned $"+c.reward+" for: "+c.title+".");}
 }
 function returningCustomer(){
- const rows=db.prepare("SELECT profile_json,visits FROM npc_relationships WHERE visits>=1 ORDER BY RANDOM() LIMIT 8").all();
+ const rows=db.prepare("SELECT profile_json,visits,user_name,affinity FROM npc_relationships WHERE visits>=1 ORDER BY RANDOM() LIMIT 8").all();
  if(!rows.length || Math.random()>0.14)return null;
  const row=rows[Math.floor(Math.random()*rows.length)];
  let p;try{p=JSON.parse(row.profile_json)}catch{return null;}
+ const prior=db.prepare("SELECT id,rating,review FROM conversations WHERE user_name=? AND status='closed' ORDER BY updated_at DESC LIMIT 1").get(row.user_name);
+ let transcript=[];
+ if(prior) transcript=db.prepare("SELECT role,content FROM messages WHERE conversation_id=? ORDER BY id DESC LIMIT 6").all(prior.id).reverse();
+ const memory=transcript.map(m=>(m.role==="assistant"?"Assistant: ":"Customer: ")+m.content).join("\n");
  p.returning=true;
- p.openingMessage="Hey, it's "+p.name+". We spoke before. "+(p.hiddenGoal?"I wanted to follow up on something.":"I have another question for you.");
- p.profile=(p.profile||"")+" This is a returning customer. Their previous interaction should influence trust, expectations, and what they remember.";
+ p.priorConversation=memory.slice(0,1800);
+ p.priorRating=prior?.rating||null;
+ p.relationshipAffinity=row.affinity;
+ p.openingMessage="Hey, it's "+p.name+". We spoke before"+(prior?.rating? " and I left a "+prior.rating+"-star review.":"")+". "+(memory?"I wanted to follow up on that conversation.":"I have another question for you.");
+ p.profile=(p.profile||"")+" This is a returning customer. They remember their previous interaction. Use priorConversation and priorRating as real memory: refer to relevant details naturally, preserve unresolved context, and let relationshipAffinity influence their trust without mentioning numeric stats.";
  return p;
 }
 function startGame(game){
@@ -156,6 +169,10 @@ function action(type){
  if(type==="checkin"){
   const daily=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());
   if(daily?.title==="Team player"&&!daily.claimed){db.prepare("UPDATE daily_challenges SET progress=MIN(target,progress+1) WHERE day=?").run(today());}
+ }
+ if(type==="message"){
+  const daily=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());
+  if(daily?.title==="Busy day"&&!daily.claimed){db.prepare("UPDATE daily_challenges SET progress=MIN(target,progress+1) WHERE day=?").run(today());}
  }
  if(type==="incident"){unlock("problem_solver");const daily=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());if(daily?.title==="Keep the lights on"&&!daily.claimed){db.prepare("UPDATE daily_challenges SET progress=MIN(target,progress+1) WHERE day=?").run(today());}}
  if(type==="hire")unlock("team_builder");
