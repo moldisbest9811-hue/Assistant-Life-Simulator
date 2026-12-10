@@ -48,6 +48,61 @@ app.get("/api/attachments/:id/download", (req, res) => {
   res.sendFile(filePath);
 });
 
+app.post("/api/reset", (req, res) => {
+  if (String(req.body.confirmation || "") !== "RESET") {
+    return res.status(400).json({ error: 'Type RESET to confirm.' });
+  }
+  if (conversationsGenerating.size > 0) {
+    return res.status(409).json({ error: "Wait for active customer replies to finish before resetting." });
+  }
+  try {
+    const resetProgress = db.transaction(() => {
+      db.exec(`
+        DELETE FROM messages;
+        DELETE FROM attachments;
+        DELETE FROM conversations;
+        DELETE FROM upgrades;
+        DELETE FROM management_messages;
+        DELETE FROM shifts;
+        DELETE FROM world_events;
+        DELETE FROM employee_chat;
+        DELETE FROM npc_relationships;
+        DELETE FROM daily_challenges;
+        DELETE FROM minigame_sessions;
+        DELETE FROM company_incidents;
+        DELETE FROM company_events;
+        UPDATE achievements SET unlocked_at = NULL;
+        UPDATE office_items SET owned = 0;
+        UPDATE company_projects SET status = 'available', started_at = NULL, completed_at = NULL;
+        UPDATE company_contracts SET status = 'available';
+        UPDATE company_staff SET hired = 0, morale = 75, hired_at = CURRENT_TIMESTAMP;
+        UPDATE company_market SET last_move = CASE id
+          WHEN 'cinder' THEN 'Launched a low-cost model tier'
+          WHEN 'vertex' THEN 'Won a regional enterprise pilot'
+          WHEN 'lumen' THEN 'Announced a research partnership'
+          ELSE last_move END;
+        UPDATE game_state SET balance = 0, reputation = 50, trust = 50,
+          total_conversations = 0, total_messages = 0, model_level = 1,
+          model_name = 'Basic Assistant', operating_costs = 0, company_reputation = 50
+          WHERE id = 1;
+        UPDATE career_state SET rank = 'Probationary Assistant', level = 1,
+          warnings = 0, quality_score = 50, total_shifts = 0,
+          total_earnings = 0, active_shift_id = NULL, research_points = 0
+          WHERE id = 1;
+      `);
+    });
+    resetProgress();
+    for (const file of fs.readdirSync(uploadDir)) {
+      const filePath = path.join(uploadDir, file);
+      if (fs.statSync(filePath).isFile()) fs.unlinkSync(filePath);
+    }
+    res.json({ success: true, state: state(), world: world.dashboard(), company: company.dashboard() });
+  } catch (error) {
+    console.error("Game reset failed:", error);
+    res.status(500).json({ error: "The game could not be reset. Check the server terminal." });
+  }
+});
+
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "Assistant Life Simulator" }));
 app.get("/api/state", (_req, res) => { world.tick(); res.json(state()); });
 
