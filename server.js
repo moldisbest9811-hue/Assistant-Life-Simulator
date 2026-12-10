@@ -8,6 +8,7 @@ const app = express();
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
+app.get("/api/health", (_req, res) => res.json({ ok: true, service: "Assistant Life Simulator" }));
 app.get("/api/state", (_req, res) => res.json(state()));
 
 app.get("/api/conversations", (_req, res) => {
