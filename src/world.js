@@ -85,7 +85,7 @@ function unlock(id){
 }
 function addFeed(kind,title,body){db.prepare("INSERT INTO world_events (kind,title,body) VALUES (?,?,?)").run(kind,title,body);}
 function tick(force=false){
- const last=db.prepare("SELECT created_at FROM world_events ORDER BY id DESC LIMIT 1").get();
+ const last=db.prepare("SELECT MAX(created_at) AS created_at FROM (SELECT created_at FROM world_events UNION ALL SELECT created_at FROM employee_chat)").get();
  const elapsed=last?Date.now()-new Date(last.created_at+"Z").getTime():Infinity;
  if(!force && elapsed<120000)return;
  if(Math.random()<0.72){
