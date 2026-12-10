@@ -7,6 +7,7 @@ const { state, addMessage, getConversation, createConversation, closeConversatio
 const { generateUser, generateReply } = require("./src/gemini");
 const company = require("./src/company");
 const world = require("./src/world");
+const comms = require("./src/comms");
 
 const app = express();
 app.use(express.json({ limit: "12mb" }));
@@ -63,6 +64,7 @@ app.post("/api/reset", (req, res) => {
         DELETE FROM conversations;
         DELETE FROM upgrades;
         DELETE FROM management_messages;
+        DELETE FROM internal_chat_messages;
         DELETE FROM shifts;
         DELETE FROM world_events;
         DELETE FROM employee_chat;
@@ -102,6 +104,16 @@ app.post("/api/reset", (req, res) => {
     console.error("Game reset failed:", error);
     res.status(500).json({ error: "The game could not be reset. Check the server terminal." });
   }
+});
+
+app.get("/api/comms/:channel", (req,res) => {
+  if (!["ai_group","openai_hq"].includes(req.params.channel)) return res.status(404).json({error:"Channel not found."});
+  res.json({messages:comms.getMessages(req.params.channel)});
+});
+app.post("/api/comms/:channel", (req,res) => {
+  const result=comms.post(req.params.channel,req.body.content);
+  if(result.error)return res.status(400).json(result);
+  res.json(result);
 });
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "Assistant Life Simulator" }));
