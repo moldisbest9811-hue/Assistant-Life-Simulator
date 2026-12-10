@@ -228,6 +228,28 @@ $("endShift").addEventListener("click", async () => {
 $("refreshInbox").addEventListener("click", refreshInbox);
 $("simulateEvent").addEventListener("click", async () => { try { await api("/api/management/simulate-event", {method:"POST",body:"{}"}); await refreshInbox(); toast("Management sent an update."); } catch(e) { toast(e.message); } });
 $("topMenu").addEventListener("click", () => { showView("management"); refreshInbox(); });
+$("resetGameButton").addEventListener("click", async () => {
+  const confirmation = prompt("This permanently resets ALL game progress: credits, conversations, career, upgrades, company projects, contracts, employees, relationships, achievements, office purchases, events and challenges. Your API key and game code will NOT be changed.\n\nType RESET to continue:");
+  if (confirmation !== "RESET") return;
+  const button = $("resetGameButton");
+  button.disabled = true;
+  try {
+    await api("/api/reset", { method: "POST", body: JSON.stringify({ confirmation }) });
+    activeConversation = null;
+    $("conversation").classList.add("hidden");
+    $("welcome").classList.remove("hidden");
+    $("messageInput").value = "";
+    showView("chat");
+    await refreshState();
+    await refreshHistory();
+    toast("Fresh save created. Your game progress has been reset.");
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 window.addEventListener("error", event => {
   console.error("Interface error:", event.error || event.message);
   toast("Interface error. Open the browser console for details.");
