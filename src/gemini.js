@@ -1,7 +1,7 @@
 const MODEL = process.env.GEMINI_MODEL || "gemini-4-hydrogen";
 
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
-const MAX_ATTEMPTS = 4;
+const MAX_ATTEMPTS = 3;
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -15,7 +15,7 @@ function retryDelay(response, attempt) {
     const dateDelay = Date.parse(retryAfter) - Date.now();
     if (Number.isFinite(dateDelay) && dateDelay > 0) return Math.min(dateDelay, 15000);
   }
-  const base = Math.min(1000 * (2 ** attempt), 8000);
+  const base = Math.min(800 * (2 ** attempt), 4000);
   return base + Math.floor(Math.random() * 350);
 }
 
@@ -26,7 +26,7 @@ async function requestWithRetry(endpoint, body) {
       response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(15000),
         body: JSON.stringify(body)
       });
     } catch (error) {
