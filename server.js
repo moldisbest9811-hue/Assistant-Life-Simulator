@@ -3,7 +3,7 @@ const express = require("express");
 const path = require("node:path");
 const fs = require("node:fs");
 const crypto = require("node:crypto");
-const { state, addMessage, getConversation, createConversation, closeConversation, buyUpgrade, db } = require("./src/engine");
+const { state, addMessage, getConversation, createConversation, closeConversation, buyUpgrade, db, startShift, endShift, managementInbox, markManagementRead, fireManagementEvent } = require("./src/engine");
 const { generateUser, generateReply } = require("./src/gemini");
 
 const app = express();
@@ -162,6 +162,23 @@ app.post("/api/conversations/:id/close", (req, res) => {
   const result = closeConversation(req.params.id, req.body.rating, req.body.review);
   if (!result) return res.status(400).json({ error: "Conversation is already closed or doesn't exist." });
   res.json({ ...result, state: state() });
+});
+
+app.get("/api/management", (_req, res) => res.json(managementInbox()));
+app.post("/api/management/:id/read", (req, res) => { markManagementRead(Number(req.params.id)); res.json({ success: true }); });
+app.post("/api/shifts/start", (req, res) => {
+  const result = startShift(String(req.body.type || ""));
+  if (result.error) return res.status(400).json(result);
+  res.json(result);
+});
+app.post("/api/shifts/end", (_req, res) => {
+  const result = endShift();
+  if (result.error) return res.status(400).json(result);
+  res.json(result);
+});
+app.post("/api/management/simulate-event", (_req, res) => {
+  fireManagementEvent();
+  res.json({ messages: managementInbox(), state: state() });
 });
 
 app.post("/api/upgrades/:id/buy", (req, res) => {
