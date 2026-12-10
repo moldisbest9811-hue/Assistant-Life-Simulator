@@ -16,39 +16,47 @@ function toast(message) {
 function money(value) { return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value || 0); }
 function showView(view) {
   ["chat", "upgrades", "career"].forEach(name => $(name + "View").classList.toggle("hidden", name !== view));
-  document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.view === view));
-  $("viewTitle").textContent = view === "chat" ? (activeConversation ? "Conversation" : "New conversation") : view === "upgrades" ? "Model upgrades" : "Career overview";
+  document.querySelectorAll(".primary-nav .nav-item").forEach(el => el.classList.toggle("active", el.dataset.view === view));
+  $("viewTitle").innerHTML = (view === "chat" ? (activeConversation?.user_name || "New chat") : view === "upgrades" ? "Model upgrades" : "Career overview") + ' <span class="chevron">⌄</span>';
 }
 async function refreshState() {
   gameState = await api("/api/state");
   $("balance").textContent = money(gameState.balance);
   $("reputation").textContent = "★ " + Math.round(gameState.reputation);
   $("modelLabel").textContent = gameState.model_name;
+  $("modelHint").innerHTML = "◉ <span>" + escapeHTML(gameState.model_name) + "</span>";
   renderUpgrades(); renderCareer();
 }
 async function refreshHistory() {
   const items = await api("/api/conversations");
-  $("history").innerHTML = items.length ? items.map(item => `<button class="history-item" data-id="${item.id}">${escapeHTML(item.user_name)} · ${item.status === "closed" ? "ended" : "active"}</button>`).join("") : '<div class="muted small">Your conversations will appear here.</div>';
-  $("history").querySelectorAll("[data-id]").forEach(button => button.addEventListener("click", () => loadConversation(button.dataset.id)));
+  $("history").innerHTML = items.length ? items.map(item => `<button class="history-item ${activeConversation?.id === item.id ? "active" : ""}" data-id="${item.id}" title="${escapeHTML(item.user_name)}">${escapeHTML(item.user_name)}</button>`).join("") : '<div class="muted small">Your conversations will appear here.</div>';
+  $("history").querySelectorAll("[data-id]").forEach(button => button.addEventListener("click", () => { loadConversation(button.dataset.id); $("sidebar").classList.remove("mobile-open"); }));
 }
 function escapeHTML(value) { return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
 function renderMessages(messages) {
-  $("messages").innerHTML = messages.map(m => `<div class="message ${m.role}"><div class="message-avatar">${m.role === "assistant" ? "AI" : escapeHTML(activeConversation?.user_name?.slice(0,1) || "U")}</div><div class="bubble">${escapeHTML(m.content)}</div></div>`).join("");
+  $("messages").innerHTML = messages.map((m, index) => {
+    const role = m.role === "assistant" ? "assistant" : "user";
+    const actions = role === "user" ? '<div class="message-actions"><button class="message-action" title="Copy message" data-copy="' + index + '">▢</button><button class="message-action" title="Good response">♧</button><button class="message-action" title="More options">···</button></div>' : "";
+    return `<div class="message ${role}"><div class="bubble">${escapeHTML(m.content)}</div>${actions}</div>`;
+  }).join("");
+  $("messages").querySelectorAll("[data-copy]").forEach(button => button.addEventListener("click", () => {
+    const message = messages[Number(button.dataset.copy)];
+    navigator.clipboard?.writeText(message.content).then(() => toast("Message copied."));
+  }));
   $("messages").scrollTop = $("messages").scrollHeight;
 }
 function renderConversation(conversation) {
   activeConversation = conversation;
   $("welcome").classList.add("hidden"); $("conversation").classList.remove("hidden");
-  $("userName").textContent = conversation.user_name;
-  $("userAvatar").textContent = conversation.user_name.slice(0,1).toUpperCase();
   const profile = conversation.profile || {};
-  $("userMeta").textContent = [profile.age ? profile.age + " years old" : "", profile.occupation || "New user"].filter(Boolean).join(" · ");
+  $("viewTitle").innerHTML = escapeHTML(conversation.user_name) + ' <span class="chevron">⌄</span>';
+  $("modelHint").innerHTML = "◉ <span>" + escapeHTML(gameState?.model_name || "Assistant") + "</span>";
   renderMessages(conversation.messages);
   $("messageInput").disabled = conversation.status !== "open";
-  $("composer").querySelector("button").disabled = conversation.status !== "open";
-  $("viewTitle").textContent = conversation.status === "closed" ? "Conversation ended" : "Conversation";
+  $("composer").querySelector('button[type="submit"]').disabled = conversation.status !== "open";
+  $("messageInput").placeholder = conversation.status === "open" ? "Message your user..." : "This conversation has ended";
 }
-async function loadConversation(id) { try { renderConversation(await api("/api/conversations/" + id)); showView("chat"); } catch (e) { toast(e.message); } }
+async function loadConversation(id) { try { renderConversation(await api("/api/conversations/" + id)); showView("chat"); await refreshHistory(); } catch (e) { toast(e.message); } }
 async function newConversation() {
   $("startButton").disabled = true; $("newChat").disabled = true;
   try { renderConversation(await api("/api/users/new", { method: "POST", body: "{}" })); showView("chat"); await refreshState(); await refreshHistory(); }
@@ -68,11 +76,7 @@ function renderUpgrades() {
 }
 function renderCareer() {
   const s = gameState.stats;
-  const stats = [
-    ["Credits", money(gameState.balance)], ["Reputation", Math.round(gameState.reputation) + "/100"],
-    ["Trust", Math.round(gameState.trust) + "/100"], ["Conversations", gameState.total_conversations],
-    ["Messages", gameState.total_messages], ["Average review", s.average_rating ? Number(s.average_rating).toFixed(1) + " / 5" : "—"]
-  ];
+  const stats = [["Credits", money(gameState.balance)], ["Reputation", Math.round(gameState.reputation) + "/100"], ["Trust", Math.round(gameState.trust) + "/100"], ["Conversations", gameState.total_conversations], ["Messages", gameState.total_messages], ["Average review", s.average_rating ? Number(s.average_rating).toFixed(1) + " / 5" : "—"]];
   $("careerStats").innerHTML = stats.map(([label, value]) => `<div class="stat-card"><span>${label}</span><strong>${value}</strong></div>`).join("");
 }
 async function sendMessage(event) {
@@ -80,7 +84,7 @@ async function sendMessage(event) {
   if (!activeConversation || activeConversation.status !== "open") return;
   const input = $("messageInput"); const content = input.value.trim(); if (!content) return;
   input.value = ""; input.style.height = "auto";
-  const button = $("composer").querySelector("button"); button.disabled = true;
+  const button = $("composer").querySelector('button[type="submit"]'); button.disabled = true;
   try {
     const result = await api("/api/conversations/" + activeConversation.id + "/messages", { method: "POST", body: JSON.stringify({ content }) });
     renderConversation(result.conversation);
@@ -100,7 +104,12 @@ $("startButton").addEventListener("click", newConversation);
 $("newChat").addEventListener("click", newConversation);
 $("composer").addEventListener("submit", sendMessage);
 $("messageInput").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; });
-document.querySelectorAll(".nav-item").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
+document.querySelectorAll(".primary-nav .nav-item").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
+$("collapseSidebar").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
+$("mobileMenu").addEventListener("click", () => $("sidebar").classList.toggle("mobile-open"));
+$("searchButton").addEventListener("click", () => { const term = prompt("Search your conversations:"); if (!term) return; const match = [...$("history").querySelectorAll(".history-item")].find(item => item.textContent.toLowerCase().includes(term.toLowerCase())); if (match) match.click(); else toast("No matching conversation found."); });
+$("attachButton").addEventListener("click", () => toast("Additional tools will unlock as the simulator develops."));
+$("topMenu").addEventListener("click", () => toast("Conversation options are coming soon."));
 (async function init() {
   try { await refreshState(); await refreshHistory(); }
   catch (e) { toast("Could not connect to the game server."); }
