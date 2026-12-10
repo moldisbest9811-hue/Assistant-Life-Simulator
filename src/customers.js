@@ -155,8 +155,17 @@ function openInboxItem(id) {
    profile.priorConversation=transcript.map(m=>(m.role==="assistant"?"Assistant: ":"Customer: ")+m.content).join("\n").slice(0,2200);
    profile.priorRating=prior.rating;
   }
-  const relation=db.prepare("SELECT affinity,loyalty FROM npc_relationships WHERE user_name=?").get(item.user_name);
-  if(relation){profile.relationshipAffinity=relation.affinity;profile.relationshipLoyalty=relation.loyalty;}
+  const relation=db.prepare("SELECT affinity,loyalty,life_stage,life_json FROM npc_relationships WHERE user_name=?").get(item.user_name);
+  if(relation){
+   profile.relationshipAffinity=relation.affinity;
+   profile.relationshipLoyalty=relation.loyalty;
+   profile.lifeStage=relation.life_stage;
+   try {
+    const life=JSON.parse(relation.life_json||"{}");
+    profile.lifeUpdates=life.updates||[];
+    profile.profile=(profile.profile||"")+" Their ongoing story has reached: "+relation.life_stage+". Previous life updates: "+profile.lifeUpdates.map(x=>x.title).join("; ")+". Treat this as continuity, not as a reset character.";
+   } catch {}
+  }
  }
  db.prepare("UPDATE customer_inbox SET status='replied',replied_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
  return {profile};
