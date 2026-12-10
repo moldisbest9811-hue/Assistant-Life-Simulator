@@ -23,11 +23,11 @@ app.get("/api/conversations/:id", (req, res) => {
 
 function createFallbackProfile() {
   const people = [
-    { name: "Camila", age: 19, occupation: "College student", profile: "Friendly but easily embarrassed. Overthinks simple things and uses humor when nervous.", openingMessage: "wait can i ask you something kinda embarrassing 😭", speechStyle: "Casual, expressive texting", mood: "nervous", hiddenGoal: "Get reassurance about an awkward social situation." },
-    { name: "Derek", age: 27, occupation: "IT support technician", profile: "Direct, impatient with vague answers, but genuinely curious and appreciates practical help.", openingMessage: "my pc keeps restarting and im actually losing my mind", speechStyle: "Blunt, informal messages", mood: "frustrated", hiddenGoal: "Troubleshoot a computer problem." },
-    { name: "Morgan", age: 34, occupation: "Restaurant manager", profile: "Busy, practical, dry sense of humor. Wants useful answers without unnecessary explanation.", openingMessage: "I need help writing a message to an employee. It's a bit awkward.", speechStyle: "Short, matter-of-fact messages", mood: "focused", hiddenGoal: "Handle a difficult workplace conversation." },
-    { name: "Jayden", age: 18, occupation: "Student", profile: "Energetic, distractible, jokes around, and sometimes changes subjects mid-conversation.", openingMessage: "bro how do people actually study for exams without going insane", speechStyle: "Slang, quick messages, occasional emojis", mood: "overwhelmed", hiddenGoal: "Find a realistic study strategy." },
-    { name: "Riley", age: 23, occupation: "Freelance designer", profile: "Creative and opinionated. Dislikes generic advice and will push back when suggestions feel impersonal.", openingMessage: "can you give me honest feedback on an idea? don't just hype me up lol", speechStyle: "Relaxed, thoughtful texting", mood: "curious", hiddenGoal: "Get candid feedback on a creative idea." }
+    { name: "Camila", age: 19, occupation: "College student", profile: "Friendly but easily embarrassed. Overthinks simple things and uses humor when nervous. She is expressive but not relentlessly bubbly.", openingMessage: "wait can i ask you something kinda embarrassing 😭", speechStyle: "Casual, expressive texting", mood: "nervous", hiddenGoal: "Get reassurance about an awkward social situation." },
+    { name: "Derek", age: 27, occupation: "IT support technician", profile: "Direct, impatient with vague answers, but genuinely curious and appreciates practical help. He writes short, plain messages.", openingMessage: "My PC keeps restarting. Any idea where I should start?", speechStyle: "Blunt, practical, informal", mood: "frustrated", hiddenGoal: "Troubleshoot a computer problem." },
+    { name: "Morgan", age: 34, occupation: "Restaurant manager", profile: "Busy, practical, dry sense of humor. Wants useful answers without unnecessary explanation. Uses complete sentences.", openingMessage: "I need help writing a message to an employee. It's a bit awkward.", speechStyle: "Concise, composed, dry", mood: "focused", hiddenGoal: "Handle a difficult workplace conversation." },
+    { name: "Jayden", age: 18, occupation: "Student", profile: "Energetic, distractible, jokes around, and sometimes changes subjects. Uses casual internet language but not in every sentence.", openingMessage: "how do people actually study for exams without going insane", speechStyle: "Relaxed, energetic, casual", mood: "overwhelmed", hiddenGoal: "Find a realistic study strategy." },
+    { name: "Riley", age: 23, occupation: "Freelance designer", profile: "Creative and opinionated. Dislikes generic advice and will push back when suggestions feel impersonal. Writes thoughtfully.", openingMessage: "Could you give me honest feedback on an idea? I'd rather hear what's wrong with it than get empty praise.", speechStyle: "Thoughtful, candid, relaxed", mood: "curious", hiddenGoal: "Get candid feedback on a creative idea." }
   ];
   return people[Math.floor(Math.random() * people.length)];
 }
@@ -65,13 +65,13 @@ app.post("/api/conversations/:id/messages", async (req, res) => {
     } catch (error) {
       console.warn("Gemini reply unavailable; using temporary fallback:", error.message);
     }
-    if (!generated) generated = { messages: ["sorry, give me a sec — what were you saying?", "my connection's being weird 😭"], shouldEnd: false, endReason: "" };
-    const messages = (generated.messages || []).filter(Boolean).slice(0, 3);
-    for (const message of messages) addMessage(conversation.id, "user", String(message).slice(0, 1200));
-    res.json({ conversation: getConversation(conversation.id), shouldEnd: Boolean(generated.shouldEnd), endReason: generated.endReason || "" });
+    const fallback = "I'm not sure how to respond to that yet. Could you explain what you mean?";
+    const reply = String(generated?.message || fallback).trim().slice(0, 2000);
+    addMessage(conversation.id, "user", reply);
+    res.json({ conversation: getConversation(conversation.id), shouldEnd: Boolean(generated?.shouldEnd), endReason: generated?.endReason || "" });
   } catch (error) {
     console.error(error);
-    res.status(502).json({ error: "Gemini couldn't generate the user's reply. Your message was saved; try sending another message." });
+    res.status(502).json({ error: "The user's reply could not be generated. Your message was saved; try again." });
   }
 });
 
