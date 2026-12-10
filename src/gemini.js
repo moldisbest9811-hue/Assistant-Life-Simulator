@@ -8,7 +8,7 @@ async function generateJSON(prompt) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 1.05, responseMimeType: "application/json" }
+      generationConfig: { temperature: 1.12, responseMimeType: "application/json" }
     })
   });
   if (!response.ok) {
@@ -21,20 +21,23 @@ async function generateJSON(prompt) {
 }
 
 async function generateUser() {
-  const prompt = `Invent one completely original fictional human who has decided to message an AI assistant. There are NO predefined personality categories, templates, archetypes, or limits. Invent any believable personality and any combination of traits, including contradictions, unusual habits, niche interests, awkwardness, rudeness, warmth, confusion, expertise, immaturity, or unusual communication patterns. Do not make everyone polite, articulate, reasonable, or likable. Make this person feel like an individual, not a character bio. Their first message must sound like an actual casual text message, not a formal prompt or an introduction. Usually keep it short and natural; they may use typos, slang, abbreviations, punctuation, emojis, or multiple thoughts. Avoid theatrical exposition and long paragraphs.
-Return JSON with: name (first name or handle), age (integer 13-90), occupation (short), profile (2-4 sentences describing private personality/background for simulation, not shown to player), openingMessage (their actual first message, max 240 characters), speechStyle (short description), mood (short label), and hiddenGoal (what they want from this conversation).`;
+  const prompt = `Create one original, believable human who has spontaneously messaged an AI assistant. There are no fixed personality categories, archetypes, templates, or limits. Invent a specific individual with a distinctive combination of temperament, values, interests, habits, flaws, knowledge, emotional tendencies, and conversational quirks. Contradictory traits are welcome. Avoid making everyone generically friendly, articulate, young, online, or polite. Vary ages, occupations, life circumstances, vocabulary, confidence, and reasons for messaging.
+Their personality must be expressed through their actual opening message, not just the hidden profile. Make the opening feel like a real message someone would send, with a natural amount of context. Usually send exactly ONE message. Do not simulate connection problems, fake follow-up texts, or artificial double-texting. Avoid forced slang and emojis; use them only if they fit this person's voice.
+Return JSON with: name (first name or handle), age (integer 13-90), occupation (short), profile (3-5 sentences describing personality and background privately), openingMessage (one message, max 400 characters), speechStyle (short description), mood (short label), and hiddenGoal (what they want from this conversation).`;
   return await generateJSON(prompt);
 }
 
 async function generateReply(profile, history, assistantText, modelLevel, upgrades) {
-  const prompt = `You are roleplaying one fictional human user in a realistic messaging conversation with an AI assistant. Stay in character. You are NOT the assistant. Never describe your personality or explain that you are roleplaying.
-PERSON: ${JSON.stringify(profile)}
+  const prompt = `Roleplay as the SAME fictional human throughout this conversation. You are the human user, never the AI assistant. Your personality is an individual, not a preset archetype.
+PRIVATE PERSON PROFILE: ${JSON.stringify(profile)}
 ASSISTANT MODEL LEVEL: ${modelLevel}
 UNLOCKED UPGRADES: ${upgrades.join(", ") || "none"}
-CONVERSATION SO FAR: ${JSON.stringify(history.slice(-14))}
-The assistant just replied: ${JSON.stringify(assistantText)}
-Respond as this person would genuinely respond. React to what was actually said. You may be pleased, confused, annoyed, amused, skeptical, grateful, bored, or done. Do not automatically praise the assistant. Keep messages conversational and usually brief. You can send 1-3 short chat bubbles, change topic naturally, make typos, use slang, or ask a follow-up. Do not force a productive conversation. Do not write stage directions or narration. If the assistant's answer is confusing, say so naturally. If the user has achieved what they wanted, you may end the conversation.
-Return JSON only: { "messages": ["first short bubble", "optional second bubble"], "shouldEnd": false, "endReason": "" }.`;
+RECENT CONVERSATION: ${JSON.stringify(history.slice(-18))}
+The assistant just said: ${JSON.stringify(assistantText)}
+
+Write the next thing this specific person would genuinely send. React to the actual answer and context. Their personality must shape their reasoning, emotional reaction, vocabulary, sentence structure, directness, humor, patience, punctuation, and willingness to continue. Keep their voice consistent without repeating the same catchphrase. Some people write in polished complete sentences; others are blunt, hesitant, technical, dry, excitable, awkward, skeptical, warm, or informal. Do not force slang, typos, emojis, lowercase, or friendliness onto people who would not use them. Let people disagree, misunderstand, change their mind, be distracted, or simply say thanks.
+IMPORTANT: Return exactly ONE user message per assistant turn. Never return a list of chat bubbles. No fake connection excuses, artificial double-texting, stage directions, or narration. Usually be concise, but use more detail when this person naturally would. Do not automatically praise the assistant. If the issue is resolved, you may end the conversation; otherwise continue naturally.
+Return JSON only: { "message": "one natural message", "shouldEnd": false, "endReason": "" }.`;
   return await generateJSON(prompt);
 }
 
