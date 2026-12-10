@@ -45,6 +45,35 @@ function renderMessages(messages) {
   }));
   $("messages").scrollTop = $("messages").scrollHeight;
 }
+function renderAttachments(items) {
+  const area = $("attachmentList");
+  if (!area) return;
+  area.innerHTML = items.length ? items.map(file => {
+    const size = file.size_bytes < 1024 * 1024 ? Math.max(1, Math.round(file.size_bytes / 1024)) + " KB" : (file.size_bytes / (1024 * 1024)).toFixed(1) + " MB";
+    return `<a class="attachment-chip" href="/api/attachments/${encodeURIComponent(file.id)}/download" title="Download ${escapeHTML(file.original_name)}">📎 ${escapeHTML(file.original_name)} <small>${size}</small></a>`;
+  }).join("") : "";
+}
+async function uploadAttachment(file) {
+  if (!activeConversation || activeConversation.status !== "open") return;
+  if (file.size > 8 * 1024 * 1024) { toast("Files must be smaller than 8 MB."); return; }
+  const conversationId = activeConversation.id;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      await api("/api/conversations/" + conversationId + "/attachments", {
+        method: "POST",
+        body: JSON.stringify({ name: file.name, mimeType: file.type, data: reader.result })
+      });
+      if (activeConversation?.id === conversationId) {
+        const updated = await api("/api/conversations/" + conversationId);
+        renderConversation(updated);
+        toast("File uploaded to this conversation.");
+      }
+    } catch (error) { toast(error.message); }
+  };
+  reader.onerror = () => toast("Couldn't read that file.");
+  reader.readAsDataURL(file);
+}
 function renderConversation(conversation) {
   activeConversation = conversation;
   $("welcome").classList.add("hidden"); $("conversation").classList.remove("hidden");
@@ -52,6 +81,7 @@ function renderConversation(conversation) {
   $("viewTitle").innerHTML = escapeHTML(conversation.user_name) + ' <span class="chevron">⌄</span>';
   $("modelHint").innerHTML = "◉ <span>" + escapeHTML(gameState?.model_name || "Assistant") + "</span>";
   renderMessages(conversation.messages);
+  renderAttachments(conversation.attachments || []);
   $("messageInput").disabled = conversation.status !== "open";
   $("composer").querySelector('button[type="submit"]').disabled = conversation.status !== "open";
   $("messageInput").placeholder = conversation.status === "open" ? "Message your user..." : "This conversation has ended";
@@ -148,7 +178,8 @@ document.querySelectorAll(".primary-nav .nav-item").forEach(button => button.add
 $("collapseSidebar").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
 $("mobileMenu").addEventListener("click", () => $("sidebar").classList.toggle("mobile-open"));
 $("searchButton").addEventListener("click", () => { const term = prompt("Search your conversations:"); if (!term) return; const match = [...$("history").querySelectorAll(".history-item")].find(item => item.textContent.toLowerCase().includes(term.toLowerCase())); if (match) match.click(); else toast("No matching conversation found."); });
-$("attachButton").addEventListener("click", () => toast("Additional tools will unlock as the simulator develops."));
+$("attachButton").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", event => { const file = event.target.files?.[0]; if (file) uploadAttachment(file); event.target.value = ""; });
 $("topMenu").addEventListener("click", () => toast("Conversation options are coming soon."));
 window.addEventListener("error", event => {
   console.error("Interface error:", event.error || event.message);
