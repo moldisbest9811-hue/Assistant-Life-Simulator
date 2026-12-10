@@ -1,0 +1,107 @@
+const $ = (id) => document.getElementById(id);
+let activeConversation = null;
+let gameState = null;
+let toastTimer;
+
+async function api(url, options = {}) {
+  const response = await fetch(url, { headers: { "Content-Type": "application/json" }, ...options });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Something went wrong.");
+  return data;
+}
+function toast(message) {
+  const el = $("toast"); el.textContent = message; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+function money(value) { return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value || 0); }
+function showView(view) {
+  ["chat", "upgrades", "career"].forEach(name => $(name + "View").classList.toggle("hidden", name !== view));
+  document.querySelectorAll(".nav-item").forEach(el => el.classList.toggle("active", el.dataset.view === view));
+  $("viewTitle").textContent = view === "chat" ? (activeConversation ? "Conversation" : "New conversation") : view === "upgrades" ? "Model upgrades" : "Career overview";
+}
+async function refreshState() {
+  gameState = await api("/api/state");
+  $("balance").textContent = money(gameState.balance);
+  $("reputation").textContent = "★ " + Math.round(gameState.reputation);
+  $("modelLabel").textContent = gameState.model_name;
+  renderUpgrades(); renderCareer();
+}
+async function refreshHistory() {
+  const items = await api("/api/conversations");
+  $("history").innerHTML = items.length ? items.map(item => `<button class="history-item" data-id="${item.id}">${escapeHTML(item.user_name)} · ${item.status === "closed" ? "ended" : "active"}</button>`).join("") : '<div class="muted small">Your conversations will appear here.</div>';
+  $("history").querySelectorAll("[data-id]").forEach(button => button.addEventListener("click", () => loadConversation(button.dataset.id)));
+}
+function escapeHTML(value) { return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+function renderMessages(messages) {
+  $("messages").innerHTML = messages.map(m => `<div class="message ${m.role}"><div class="message-avatar">${m.role === "assistant" ? "AI" : escapeHTML(activeConversation?.user_name?.slice(0,1) || "U")}</div><div class="bubble">${escapeHTML(m.content)}</div></div>`).join("");
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+function renderConversation(conversation) {
+  activeConversation = conversation;
+  $("welcome").classList.add("hidden"); $("conversation").classList.remove("hidden");
+  $("userName").textContent = conversation.user_name;
+  $("userAvatar").textContent = conversation.user_name.slice(0,1).toUpperCase();
+  const profile = conversation.profile || {};
+  $("userMeta").textContent = [profile.age ? profile.age + " years old" : "", profile.occupation || "New user"].filter(Boolean).join(" · ");
+  renderMessages(conversation.messages);
+  $("messageInput").disabled = conversation.status !== "open";
+  $("composer").querySelector("button").disabled = conversation.status !== "open";
+  $("viewTitle").textContent = conversation.status === "closed" ? "Conversation ended" : "Conversation";
+}
+async function loadConversation(id) { try { renderConversation(await api("/api/conversations/" + id)); showView("chat"); } catch (e) { toast(e.message); } }
+async function newConversation() {
+  $("startButton").disabled = true; $("newChat").disabled = true;
+  try { renderConversation(await api("/api/users/new", { method: "POST", body: "{}" })); showView("chat"); await refreshState(); await refreshHistory(); }
+  catch (e) { toast(e.message); }
+  finally { $("startButton").disabled = false; $("newChat").disabled = false; }
+}
+function renderUpgrades() {
+  $("upgradeGrid").innerHTML = gameState.upgradeCatalog.map(item => {
+    const owned = gameState.upgrades.includes(item.id);
+    const locked = gameState.model_level < item.requirement;
+    return `<article class="upgrade-card"><span class="eyebrow">CAPABILITY</span><h3>${escapeHTML(item.name)}</h3><p>${escapeHTML(item.description)}</p><div class="upgrade-price">${money(item.price)}</div><button data-buy="${item.id}" ${owned || locked || gameState.balance < item.price ? "disabled" : ""}>${owned ? "Owned" : locked ? "Requires model level " + item.requirement : gameState.balance < item.price ? "Not enough credits" : "Purchase upgrade"}</button></article>`;
+  }).join("");
+  $("upgradeGrid").querySelectorAll("[data-buy]").forEach(button => button.addEventListener("click", async () => {
+    try { await api("/api/upgrades/" + button.dataset.buy + "/buy", { method: "POST", body: "{}" }); await refreshState(); toast("Upgrade acquired."); }
+    catch (e) { toast(e.message); }
+  }));
+}
+function renderCareer() {
+  const s = gameState.stats;
+  const stats = [
+    ["Credits", money(gameState.balance)], ["Reputation", Math.round(gameState.reputation) + "/100"],
+    ["Trust", Math.round(gameState.trust) + "/100"], ["Conversations", gameState.total_conversations],
+    ["Messages", gameState.total_messages], ["Average review", s.average_rating ? Number(s.average_rating).toFixed(1) + " / 5" : "—"]
+  ];
+  $("careerStats").innerHTML = stats.map(([label, value]) => `<div class="stat-card"><span>${label}</span><strong>${value}</strong></div>`).join("");
+}
+async function sendMessage(event) {
+  event.preventDefault();
+  if (!activeConversation || activeConversation.status !== "open") return;
+  const input = $("messageInput"); const content = input.value.trim(); if (!content) return;
+  input.value = ""; input.style.height = "auto";
+  const button = $("composer").querySelector("button"); button.disabled = true;
+  try {
+    const result = await api("/api/conversations/" + activeConversation.id + "/messages", { method: "POST", body: JSON.stringify({ content }) });
+    renderConversation(result.conversation);
+    if (result.shouldEnd) await finishConversation(result.endReason || "The user has ended the conversation.");
+    await refreshState(); await refreshHistory();
+  } catch (e) { toast(e.message); input.value = content; }
+  finally { button.disabled = false; input.focus(); }
+}
+async function finishConversation(reason) {
+  const rating = Math.max(1, Math.min(5, Math.round(3 + (gameState.reputation - 50) / 30)));
+  const review = reason || "Thanks for the conversation.";
+  const result = await api("/api/conversations/" + activeConversation.id + "/close", { method: "POST", body: JSON.stringify({ rating, review }) });
+  toast(`Conversation ended · ${rating}/5 · Earned ${money(result.reward - result.refund)}`);
+  renderConversation(await api("/api/conversations/" + activeConversation.id));
+}
+$("startButton").addEventListener("click", newConversation);
+$("newChat").addEventListener("click", newConversation);
+$("composer").addEventListener("submit", sendMessage);
+$("messageInput").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; });
+document.querySelectorAll(".nav-item").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
+(async function init() {
+  try { await refreshState(); await refreshHistory(); }
+  catch (e) { toast("Could not connect to the game server."); }
+})();
