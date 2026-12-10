@@ -30,7 +30,21 @@ function createFallbackProfile() {
     { name: "Jayden", age: 18, occupation: "Student", profile: "Energetic, distractible, jokes around, and sometimes changes subjects. Uses casual internet language but not in every sentence.", openingMessage: "how do people actually study for exams without going insane", speechStyle: "Relaxed, energetic, casual", mood: "overwhelmed", hiddenGoal: "Find a realistic study strategy." },
     { name: "Riley", age: 23, occupation: "Freelance designer", profile: "Creative and opinionated. Dislikes generic advice and will push back when suggestions feel impersonal. Writes thoughtfully.", openingMessage: "Could you give me honest feedback on an idea? I'd rather hear what's wrong with it than get empty praise.", speechStyle: "Thoughtful, candid, relaxed", mood: "curious", hiddenGoal: "Get candid feedback on a creative idea." }
   ];
-  return people[Math.floor(Math.random() * people.length)];
+  const base = people[Math.floor(Math.random() * people.length)];
+  const variations = [
+    "They are having a surprisingly good day and are more patient than usual.",
+    "They are short on time and prefer a direct answer.",
+    "They are skeptical because previous advice has not helped.",
+    "They are embarrassed to ask and try to hide it with humor.",
+    "They are curious and enjoy understanding why something works.",
+    "They are stressed, but still trying to be considerate."
+  ];
+  const moods = ["curious", "stressed", "hopeful", "frustrated", "embarrassed", "focused"];
+  return {
+    ...base,
+    profile: base.profile + " " + variations[Math.floor(Math.random() * variations.length)],
+    mood: moods[Math.floor(Math.random() * moods.length)]
+  };
 }
 
 app.post("/api/users/new", async (_req, res) => {
@@ -104,6 +118,9 @@ app.post("/api/conversations/:id/messages", async (req, res) => {
 });
 
 app.post("/api/conversations/:id/close", (req, res) => {
+  if (conversationsGenerating.has(req.params.id)) {
+    return res.status(409).json({ error: "This user is still replying. Wait for the response before closing the conversation." });
+  }
   const result = closeConversation(req.params.id, req.body.rating, req.body.review);
   if (!result) return res.status(400).json({ error: "Conversation is already closed or doesn't exist." });
   res.json({ ...result, state: state() });
