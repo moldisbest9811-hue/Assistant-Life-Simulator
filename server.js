@@ -19,7 +19,7 @@ app.post("/api/conversations/:id/attachments", (req, res) => {
   const conversation = getConversation(req.params.id);
   if (!conversation) return res.status(404).json({ error: "Conversation not found." });
   if (conversation.status !== "open") return res.status(409).json({ error: "This conversation is closed." });
-  const originalName = path.basename(String(req.body.name || "attachment").replace(/[\\\\/]/g, "_")).slice(0, 180);
+  const originalName = path.basename(String(req.body.name || "attachment").replaceAll("/", "_").replaceAll("\\\\", "_")).slice(0, 180);
   const extension = path.extname(originalName).toLowerCase();
   const mimeType = String(req.body.mimeType || "application/octet-stream").slice(0, 120);
   const encoded = String(req.body.data || "");
