@@ -20,6 +20,7 @@
         <button class="nav-item" data-view="chat"><span class="nav-icon">▤</span><span>Conversations</span></button>
         <button class="nav-item" data-view="upgrades"><span class="nav-icon">◇</span><span>Model upgrades</span></button>
         <button class="nav-item" data-view="career"><span class="nav-icon">▥</span><span>Career overview</span></button>
+        <button class="nav-item" data-view="company"><span class="nav-icon">▦</span><span>Company HQ</span></button>
         <button class="nav-item" data-view="management"><span class="nav-icon">✉</span><span>Management inbox</span></button>
       </nav>
       <div class="history-label">Your chats</div>
@@ -56,6 +57,7 @@
       </section>
       <section id="upgradesView" class="view panel-view hidden"><div class="panel-heading"><span class="eyebrow">RESEARCH & DEVELOPMENT</span><h1>Model upgrades</h1><p>Invest your earnings in capabilities. Better models attract higher expectations and more demanding users.</p></div><div id="upgradeGrid" class="upgrade-grid"></div></section>
       <section id="careerView" class="view panel-view hidden"><div class="panel-heading"><span class="eyebrow">YOUR PERFORMANCE</span><h1>Career overview</h1><p>Your reputation is built one conversation at a time.</p></div><div id="careerStats" class="stat-grid"></div><div class="shift-panel"><h2>Work shift</h2><p id="shiftStatus">No active shift.</p><div class="shift-actions"><button data-shift="morning">Morning</button><button data-shift="afternoon">Afternoon</button><button data-shift="night">Night</button><button id="endShift" class="secondary-action">End shift & collect pay</button></div></div><div class="management-note"><span>✉</span><div><strong>Management is watching.</strong><p>Reviews, retention, and operating costs will shape your career as the simulation grows.</p></div></div></section>
+      <section id="companyView" class="view panel-view hidden"><div class="panel-heading"><span class="eyebrow">COMPANY OPERATIONS</span><h1>Company headquarters</h1><p>Manage research, clients, employees, incidents, and the competitive market.</p></div><div id="companyDashboard" class="company-grid"><p class="muted">Loading company systems…</p></div></section>
       <section id="managementView" class="view panel-view hidden"><div class="panel-heading"><span class="eyebrow">INTERNAL COMMUNICATIONS</span><h1>Management inbox</h1><p>Messages from leadership, quality assurance, research, infrastructure, and people operations.</p></div><div class="inbox-actions"><button id="refreshInbox">Refresh inbox</button><button id="simulateEvent">Request management update</button></div><div id="inboxList" class="inbox-list"></div></section>
     </main>
   </div>
