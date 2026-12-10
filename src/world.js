@@ -26,7 +26,13 @@ const worldEvents = [
  ["People","An employee started a book club","The first meeting is scheduled. Nobody has agreed on a book, but there are already strong opinions."],
  ["Market","A competitor made an unexpected announcement","Cinder Intelligence announced a new assistant tier. The team is watching for customer reaction."],
  ["Customer","A familiar name appeared in the inbox","A previous customer has returned. They remember how the last conversation went."],
- ["Office","The meeting room has been renamed","Someone changed the room display to 'The Consequence Chamber'. Facilities is investigating."]
+ ["Office","The meeting room has been renamed","Someone changed the room display to 'The Consequence Chamber'. Facilities is investigating."],
+ ["People","An employee is celebrating a birthday","The team is quietly organizing a celebration. Nobody can agree on cake."],
+ ["People","A teammate announced an engagement","The company chat is full of congratulations and increasingly ambitious wedding-planning suggestions."],
+ ["People","An employee is considering a new opportunity","A recruiter contacted someone on the team. Management is preparing a retention conversation."],
+ ["Research","An unexpected research result appeared","A routine experiment produced a result the team did not predict. R&D has requested a closer look."],
+ ["Customer","A well-known fictional researcher requested a demo","A prominent researcher in the simulator's world has asked to evaluate the assistant. This could become an unusual opportunity."],
+ ["Office","The break room started a chess ladder","The first match is scheduled. Several employees have already claimed they are undefeated."]
 ];
 const challengePool = [
  ["Conversation starter","Start 3 customer conversations.",3,250],
