@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#212121">
+  <title>Assistant Life Simulator</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">✳</span><span>Assistant Life</span></div>
+      <button class="new-chat" id="newChat">＋ <span>New conversation</span></button>
+      <div class="side-label">YOUR WORKSPACE</div>
+      <button class="nav-item active" data-view="chat">▤ <span>Conversations</span></button>
+      <button class="nav-item" data-view="upgrades">↗ <span>Model upgrades</span></button>
+      <button class="nav-item" data-view="career">◷ <span>Career overview</span></button>
+      <div class="history-label">RECENT</div>
+      <div id="history" class="history-list"><div class="muted small">Your conversations will appear here.</div></div>
+      <div class="profile-card"><div class="avatar">AI</div><div><strong>Assistant</strong><small id="modelLabel">Basic Assistant</small></div><span class="online-dot"></span></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><span class="mobile-brand">✳ Assistant Life</span><span id="viewTitle">New conversation</span></div><div class="top-stats"><span id="balance">$0</span><span class="top-divider"></span><span id="reputation">★ 50</span></div></header>
+      <section id="chatView" class="view chat-view">
+        <div id="welcome" class="welcome"><div class="welcome-mark">✳</div><h1>What kind of assistant will you be?</h1><p>Every conversation is a new person. Some need help. Some just want to talk. Some are going to be a handful.</p><button class="primary-button" id="startButton">Start a conversation <span>→</span></button><div class="welcome-note">Fictional users · Persistent conversations · Your choices matter</div></div>
+        <div id="conversation" class="conversation hidden"><div class="user-heading"><div id="userAvatar" class="user-avatar">?</div><div><strong id="userName">User</strong><span id="userMeta">New conversation</span></div><span class="live-pill">● LIVE</span></div><div id="messages" class="messages"></div><div class="composer-wrap"><form id="composer" class="composer"><textarea id="messageInput" rows="1" placeholder="Message your user..." maxlength="6000"></textarea><button type="submit" aria-label="Send message">↑</button></form><div class="composer-foot">You are the assistant. Your replies shape this user's experience.</div></div></div>
+      </section>
+      <section id="upgradesView" class="view panel-view hidden"><div class="panel-heading"><span class="eyebrow">RESEARCH & DEVELOPMENT</span><h1>Model upgrades</h1><p>Invest your earnings in capabilities. Better models attract higher expectations and more demanding users.</p></div><div id="upgradeGrid" class="upgrade-grid"></div></section>
+      <section id="careerView" class="view panel-view hidden"><div class="panel-heading"><span class="eyebrow">YOUR PERFORMANCE</span><h1>Career overview</h1><p>Your reputation is built one conversation at a time.</p></div><div id="careerStats" class="stat-grid"></div><div class="management-note"><span>✉</span><div><strong>Management is watching.</strong><p>Reviews, retention, and operating costs will shape your career as the simulation grows.</p></div></div></section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
