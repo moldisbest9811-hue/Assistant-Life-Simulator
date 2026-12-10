@@ -40,6 +40,15 @@ async function requestWithRetry(endpoint, body) {
     if (response.ok) return response;
 
     const details = await response.text();
+    const quotaExhausted = response.status === 429 &&
+      /generate_content_free_tier_requests|per.day|quota exceeded/i.test(details);
+    if (quotaExhausted) {
+      const error = new Error(`Gemini daily free-tier quota exhausted: ${details.slice(0, 500)}`);
+      error.status = 429;
+      error.quotaExhausted = true;
+      error.retryable = false;
+      throw error;
+    }
     if (!RETRYABLE_STATUS.has(response.status) || attempt === MAX_ATTEMPTS - 1) {
       const error = new Error(`Gemini API error (${response.status}): ${details.slice(0, 500)}`);
       error.status = response.status;
