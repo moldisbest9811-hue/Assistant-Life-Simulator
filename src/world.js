@@ -136,9 +136,11 @@ function recordClose(profile,rating){
  if(Number(rating)>=4)advanceDaily("Five-star service");
 }
 function returningCustomer(){
- const rows=db.prepare("SELECT profile_json,visits,user_name,affinity FROM npc_relationships WHERE visits>=1 ORDER BY RANDOM() LIMIT 8").all();
- if(!rows.length || Math.random()>0.14)return null;
+ const rows=db.prepare("SELECT profile_json,visits,user_name,affinity,loyalty FROM npc_relationships WHERE visits>=1 ORDER BY RANDOM() LIMIT 8").all();
+ if(!rows.length)return null;
  const row=rows[Math.floor(Math.random()*rows.length)];
+ const returnChance=Math.max(0.02,Math.min(0.48,0.04+(Number(row.loyalty||50)/230)));
+ if(Math.random()>returnChance)return null;
  let p;try{p=JSON.parse(row.profile_json)}catch{return null;}
  const prior=db.prepare("SELECT id,rating,review FROM conversations WHERE user_name=? AND status='closed' ORDER BY updated_at DESC LIMIT 1").get(row.user_name);
  let transcript=[];
