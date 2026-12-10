@@ -46,3 +46,5 @@ body[data-office-theme="midnight"] .sidebar,body[data-office-theme="midnight"] .
 body:has(.comms-dock) .main{padding-bottom:46px}
 .comms-dock.expanded~#toast{bottom:calc(min(290px, 46vh) + 60px)}
 @media(max-width:760px){.comms-dock{left:0;max-height:42vh}.comms-dock-body{height:calc(42vh - 46px);grid-template-columns:1fr}.comms-channel{border-right:0;border-bottom:1px solid #292929;padding:0 10px 7px}.comms-channel>header{padding:4px 2px}.comms-dock-body{overflow:auto}.comms-channel{min-height:170px}.comms-dock.expanded{max-height:42vh}.comms-dock-head{padding:0 11px}.comms-dock-brand small{display:none}}
+
+body:has(.comms-dock.expanded) .main{padding-bottom:min(290px,46vh)}
