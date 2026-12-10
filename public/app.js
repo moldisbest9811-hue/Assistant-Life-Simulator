@@ -122,9 +122,28 @@ function renderUpgrades() {
   }));
 }
 function renderCareer() {
-  const s = gameState.stats;
-  const stats = [["Credits", money(gameState.balance)], ["Reputation", Math.round(gameState.reputation) + "/100"], ["Trust", Math.round(gameState.trust) + "/100"], ["Conversations", gameState.total_conversations], ["Messages", gameState.total_messages], ["Average review", s.average_rating ? Number(s.average_rating).toFixed(1) + " / 5" : "—"]];
-  $("careerStats").innerHTML = stats.map(([label, value]) => `<div class="stat-card"><span>${label}</span><strong>${value}</strong></div>`).join("");
+  const s = gameState.stats, career = gameState.career || {};
+  const stats = [
+    ["Credits", money(gameState.balance)], ["Reputation", Math.round(gameState.reputation) + "/100"],
+    ["Trust", Math.round(gameState.trust) + "/100"], ["Conversations", gameState.total_conversations],
+    ["Messages", gameState.total_messages], ["Average review", s.average_rating ? Number(s.average_rating).toFixed(1) + " / 5" : "—"],
+    ["Employee rank", career.rank || "Probationary Assistant"], ["Quality score", Math.round(career.quality_score || 50) + "/100"],
+    ["Warnings", career.warnings || 0], ["Completed shifts", career.total_shifts || 0],
+    ["Lifetime earnings", money(career.total_earnings)], ["Operating costs", money(gameState.operating_costs)]
+  ];
+  $("careerStats").innerHTML = stats.map(([label, value]) => `<div class="stat-card"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong></div>`).join("");
+  const active = gameState.activeShift;
+  $("shiftStatus").textContent = active ? `Active: ${active.shift_type} shift · started ${new Date(active.started_at + "Z").toLocaleString()}` : "No active shift. Start one to earn a salary and performance bonus.";
+  document.querySelectorAll("[data-shift]").forEach(button => button.disabled = Boolean(active));
+  $("endShift").disabled = !active;
+}
+async function refreshInbox() {
+  const items = await api("/api/management");
+  $("inboxList").innerHTML = items.length ? items.map(m => `<article class="inbox-card ${escapeHTML(m.tone)} ${m.read ? "" : "unread"}"><div class="inbox-meta"><strong>${escapeHTML(m.sender)}</strong><span>${escapeHTML(m.department)}</span><time>${new Date(m.created_at + "Z").toLocaleString()}</time></div><h3>${escapeHTML(m.subject)}</h3><p>${escapeHTML(m.body)}</p>${m.read ? "" : `<button data-read="${m.id}">Mark as read</button>`}</article>`).join("") : '<p class="muted">No management messages yet. Complete a shift or request an update.</p>';
+  $("inboxList").querySelectorAll("[data-read]").forEach(button => button.addEventListener("click", async () => {
+    await api("/api/management/" + button.dataset.read + "/read", { method: "POST", body: "{}" });
+    await refreshInbox();
+  }));
 }
 async function sendMessage(event) {
   event.preventDefault();
