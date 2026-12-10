@@ -33,7 +33,8 @@ function getConversation(id) {
   return {
     ...conversation,
     profile: JSON.parse(conversation.user_profile),
-    messages: db.prepare("SELECT role, content, created_at FROM messages WHERE conversation_id = ? ORDER BY id").all(id)
+    messages: db.prepare("SELECT role, content, created_at FROM messages WHERE conversation_id = ? ORDER BY id").all(id),
+    attachments: db.prepare("SELECT id, original_name, mime_type, size_bytes, created_at FROM attachments WHERE conversation_id = ? ORDER BY created_at, rowid").all(id)
   };
 }
 
