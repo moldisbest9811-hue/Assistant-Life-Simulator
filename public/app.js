@@ -101,7 +101,7 @@ async function sendMessage(event) {
   if (!activeConversation || activeConversation.status !== "open") return;
   const input = $("messageInput"); const content = input.value.trim(); if (!content) return;
   input.value = ""; input.style.height = "auto";
-  const button = $("composer").querySelector('button[type="submit']"); button.disabled = true;
+  const button = $("composer").querySelector('button[type="submit"]'); button.disabled = true;
   const typing = document.createElement("div");
   typing.className = "message user typing-message";
   typing.innerHTML = '<div class="typing-bubble" aria-label="User is typing"><i></i><i></i><i></i></div>';
