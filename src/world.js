@@ -114,7 +114,6 @@ function dashboard(){
  };
 }
 function recordCustomer(profile){
- customers.recordVisit(profile);
  const existing=db.prepare("SELECT * FROM npc_relationships WHERE user_name=?").get(profile.name);
  if(existing){
   db.prepare("UPDATE npc_relationships SET visits=visits+1,last_seen=CURRENT_TIMESTAMP,profile_json=? WHERE user_name=?").run(JSON.stringify(profile),profile.name);
@@ -122,6 +121,7 @@ function recordCustomer(profile){
  }else{
   db.prepare("INSERT INTO npc_relationships (user_name,profile_json) VALUES (?,?)").run(profile.name,JSON.stringify(profile));
  }
+ customers.recordVisit(profile);
  const count=db.prepare("SELECT COUNT(*) AS n FROM conversations").get().n;
  if(count>=1)unlock("first_chat");
  const returning=db.prepare("SELECT visits FROM npc_relationships WHERE user_name=?").get(profile.name);
