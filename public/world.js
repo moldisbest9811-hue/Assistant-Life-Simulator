@@ -8,6 +8,8 @@ window.refreshWorld = async function refreshWorld() {
  const office = w.office.map(o => '<article class="company-item"><strong>'+escapeHTML(o.name)+'</strong><p>'+escapeHTML(o.description)+'</p><small>'+money(o.price)+' · '+(o.owned?'Owned':'Available')+'</small>'+(o.owned?'':'<button data-office-buy="'+o.id+'">Purchase</button>')+'</article>').join("");
  const games = w.games.map(g => '<button data-minigame="'+g.game+'">Play '+escapeHTML(g.label)+'</button>').join(" ");
  const d = w.daily;
+ const activeTheme = w.office.find(item=>item.owned && item.theme!=="decor");
+ if(activeTheme) document.body.dataset.officeTheme=activeTheme.theme;
  $("worldDashboard").innerHTML =
   card("Daily challenge",'<article class="company-item"><strong>'+escapeHTML(d.title)+'</strong><p>'+escapeHTML(d.description)+'</p><small>Progress '+d.progress+'/'+d.target+' · Reward '+money(d.reward)+' · '+(d.claimed?'Completed':'In progress')+'</small></article>')+
   card("Company news",feed)+
