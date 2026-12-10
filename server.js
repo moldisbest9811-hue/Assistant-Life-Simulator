@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const crypto = require("node:crypto");
 const { state, addMessage, getConversation, createConversation, closeConversation, buyUpgrade, db, startShift, endShift, managementInbox, markManagementRead, fireManagementEvent } = require("./src/engine");
 const { generateUser, generateReply } = require("./src/gemini");
+const company = require("./src/company");
 
 const app = express();
 app.use(express.json({ limit: "12mb" }));
@@ -163,6 +164,18 @@ app.post("/api/conversations/:id/close", (req, res) => {
   if (!result) return res.status(400).json({ error: "Conversation is already closed or doesn't exist." });
   res.json({ ...result, state: state() });
 });
+
+
+app.get("/api/company", (_req,res)=>res.json(company.dashboard()));
+app.post("/api/company/projects/:id/start", (req,res)=>{const r=company.startProject(req.params.id);if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
+app.post("/api/company/projects/:id/complete", (req,res)=>{const r=company.completeProject(req.params.id);if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
+app.post("/api/company/contracts/:id/accept", (req,res)=>{const r=company.acceptContract(req.params.id);if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
+app.post("/api/company/contracts/:id/deliver", (req,res)=>{const r=company.deliverContract(req.params.id);if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
+app.post("/api/company/staff/:id/hire", (req,res)=>{const r=company.hireStaff(req.params.id);if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
+app.post("/api/company/team-checkin", (_req,res)=>{const r=company.moraleEvent();if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
+app.post("/api/company/incidents/random", (_req,res)=>res.json({...company.createIncident(),company:company.dashboard()}));
+app.post("/api/company/incidents/:id/resolve", (req,res)=>{const r=company.resolveIncident(Number(req.params.id));if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
+app.post("/api/company/market/update", (_req,res)=>res.json({...company.marketUpdate(),company:company.dashboard()}));
 
 app.get("/api/management", (_req, res) => res.json(managementInbox()));
 app.post("/api/management/:id/read", (req, res) => { markManagementRead(Number(req.params.id)); res.json({ success: true }); });
