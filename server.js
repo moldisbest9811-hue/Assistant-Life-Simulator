@@ -6,6 +6,7 @@ const crypto = require("node:crypto");
 const { state, addMessage, getConversation, createConversation, closeConversation, buyUpgrade, db, startShift, endShift, managementInbox, markManagementRead, fireManagementEvent } = require("./src/engine");
 const { generateUser, generateReply } = require("./src/gemini");
 const company = require("./src/company");
+const world = require("./src/world");
 
 const app = express();
 app.use(express.json({ limit: "12mb" }));
@@ -48,7 +49,7 @@ app.get("/api/attachments/:id/download", (req, res) => {
 });
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "Assistant Life Simulator" }));
-app.get("/api/state", (_req, res) => res.json(state()));
+app.get("/api/state", (_req, res) => { world.tick(); res.json(state()); });
 
 app.get("/api/conversations", (_req, res) => {
   const rows = db.prepare("SELECT id, user_name, status, updated_at FROM conversations ORDER BY updated_at DESC LIMIT 50").all();
@@ -88,15 +89,17 @@ function createFallbackProfile() {
 
 app.post("/api/users/new", async (_req, res) => {
   try {
-    let profile;
+    let profile = world.returningCustomer();
     try {
-      profile = await generateUser();
+      if (!profile) profile = await generateUser();
     } catch (error) {
       console.warn("Gemini user generation unavailable; using local fallback:", error.message);
     }
     if (!profile) profile = createFallbackProfile();
     if (!profile.name || !profile.openingMessage) throw new Error("The user generator returned an incomplete profile.");
-    res.json(createConversation(profile));
+    const conversation = createConversation(profile);
+    world.recordCustomer(profile);
+    res.json(conversation);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Couldn't create a conversation. Check the server terminal for details." });
@@ -162,18 +165,26 @@ app.post("/api/conversations/:id/close", (req, res) => {
   }
   const result = closeConversation(req.params.id, req.body.rating, req.body.review);
   if (!result) return res.status(400).json({ error: "Conversation is already closed or doesn't exist." });
+  const conversation = getConversation(req.params.id);
+  if (conversation) world.recordClose(conversation.profile, Number(req.body.rating));
   res.json({ ...result, state: state() });
 });
 
+app.get("/api/world", (_req,res)=>{ world.tick(); res.json(world.dashboard()); });
+app.post("/api/world/events", (_req,res)=>{ world.tick(true); res.json(world.dashboard()); });
+app.post("/api/world/chat", (_req,res)=>{ world.teamMessage(); res.json(world.dashboard()); });
+app.post("/api/world/minigames/:game/start", (req,res)=>{ const r=world.startGame(req.params.game); if(r.error)return res.status(400).json(r); res.json(r); });
+app.post("/api/world/minigames/:id/answer", (req,res)=>{ const r=world.answerGame(req.params.id,req.body.choice); if(r.error)return res.status(400).json(r); res.json(r); });
+app.post("/api/world/office/:id/buy", (req,res)=>{ const r=world.purchaseOffice(req.params.id); if(r.error)return res.status(400).json(r); res.json({...r,world:world.dashboard(),state:state()}); });
 
 app.get("/api/company", (_req,res)=>res.json(company.dashboard()));
 app.post("/api/company/projects/:id/start", (req,res)=>{const r=company.startProject(req.params.id);if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
 app.post("/api/company/projects/:id/complete", (req,res)=>{const r=company.completeProject(req.params.id);if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
 app.post("/api/company/contracts/:id/accept", (req,res)=>{const r=company.acceptContract(req.params.id);if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
 app.post("/api/company/contracts/:id/deliver", (req,res)=>{const r=company.deliverContract(req.params.id);if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
-app.post("/api/company/staff/:id/hire", (req,res)=>{const r=company.hireStaff(req.params.id);if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
-app.post("/api/company/team-checkin", (_req,res)=>{const r=company.moraleEvent();if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
-app.post("/api/company/incidents/random", (_req,res)=>res.json({...company.createIncident(),company:company.dashboard()}));
+app.post("/api/company/staff/:id/hire", (req,res)=>{const r=company.hireStaff(req.params.id);if(r.error)return res.status(400).json(r);world.action("hire");res.json({...r,company:company.dashboard()});});
+app.post("/api/company/team-checkin", (_req,res)=>{const r=company.moraleEvent();if(r.error)return res.status(400).json(r);world.action("checkin");res.json({...r,company:company.dashboard()});});
+app.post("/api/company/incidents/random", (_req,res)=>{const r=company.createIncident();world.action("incident");res.json({...r,company:company.dashboard()});});
 app.post("/api/company/incidents/:id/resolve", (req,res)=>{const r=company.resolveIncident(Number(req.params.id));if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
 app.post("/api/company/market/update", (_req,res)=>res.json({...company.marketUpdate(),company:company.dashboard()}));
 
