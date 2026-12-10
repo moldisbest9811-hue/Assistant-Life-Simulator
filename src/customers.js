@@ -35,7 +35,7 @@ function recordVisit(profile) {
  const row = db.prepare("SELECT * FROM npc_relationships WHERE user_name=?").get(profile.name);
  const referredBy = profile.referredBy || row?.referred_by || null;
  if (row) {
-  db.prepare("UPDATE npc_relationships SET profile_json=?,visits=visits+1,last_seen=CURRENT_TIMESTAMP,referred_by=COALESCE(referred_by,?) WHERE user_name=?")
+  db.prepare("UPDATE npc_relationships SET profile_json=?,last_seen=CURRENT_TIMESTAMP,referred_by=COALESCE(referred_by,?) WHERE user_name=?")
    .run(JSON.stringify(profile), referredBy, profile.name);
  } else {
   db.prepare("INSERT INTO npc_relationships (user_name,profile_json,referred_by,life_stage,life_json) VALUES (?,?,?,'Getting acquainted',?)")
@@ -148,6 +148,16 @@ function openInboxItem(id) {
  try { profile=JSON.parse(item.payload_json); } catch { return {error:"This customer message could not be opened."}; }
  profile.openingMessage = profile.openingMessage || item.body;
  profile.inboxSubject = item.subject;
+ if (item.kind !== "referral") {
+  const prior=db.prepare("SELECT id,rating,review FROM conversations WHERE user_name=? AND status='closed' ORDER BY updated_at DESC LIMIT 1").get(item.user_name);
+  if (prior) {
+   const transcript=db.prepare("SELECT role,content FROM messages WHERE conversation_id=? ORDER BY id DESC LIMIT 8").all(prior.id).reverse();
+   profile.priorConversation=transcript.map(m=>(m.role==="assistant"?"Assistant: ":"Customer: ")+m.content).join("\n").slice(0,2200);
+   profile.priorRating=prior.rating;
+  }
+  const relation=db.prepare("SELECT affinity,loyalty FROM npc_relationships WHERE user_name=?").get(item.user_name);
+  if(relation){profile.relationshipAffinity=relation.affinity;profile.relationshipLoyalty=relation.loyalty;}
+ }
  db.prepare("UPDATE customer_inbox SET status='replied',replied_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
  return {profile};
 }
