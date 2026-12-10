@@ -63,11 +63,11 @@ function post(channel, message) {
     const count = Math.random() < 0.28 ? 2 : 1;
     const chosen = [...peers].sort(()=>Math.random()-.5).slice(0,count);
     chosen.forEach(peer => add(channel,peer.name,peer.role,pick(peer.lines)));
-    if (Math.random() < 0.18) add(channel,"Patch","Debugging Assistant","Anyway, who moved my test environment?"));
+    if (Math.random() < 0.18) add(channel,"Patch","Debugging Assistant","Anyway, who moved my test environment?");
   } else {
     const exec = pick(executives);
     add(channel,exec.name,exec.role,pick(exec.lines));
-    if (Math.random() < 0.16) add(channel,"Elena Park","People Operations","I'll make sure this is on the next leadership agenda."));
+    if (Math.random() < 0.16) add(channel,"Elena Park","People Operations","I'll make sure this is on the next leadership agenda.");
   }
   return {messages:getMessages(channel)};
 }
