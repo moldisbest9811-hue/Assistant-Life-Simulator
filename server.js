@@ -63,27 +63,53 @@ app.get("/api/conversations/:id", (req, res) => {
 });
 
 function createFallbackProfile() {
-  const people = [
-    { name: "Camila", age: 19, occupation: "College student", profile: "Friendly but easily embarrassed. Overthinks simple things and uses humor when nervous. She is expressive but not relentlessly bubbly.", openingMessage: "wait can i ask you something kinda embarrassing 😭", speechStyle: "Casual, expressive texting", mood: "nervous", hiddenGoal: "Get reassurance about an awkward social situation." },
-    { name: "Derek", age: 27, occupation: "IT support technician", profile: "Direct, impatient with vague answers, but genuinely curious and appreciates practical help. He writes short, plain messages.", openingMessage: "My PC keeps restarting. Any idea where I should start?", speechStyle: "Blunt, practical, informal", mood: "frustrated", hiddenGoal: "Troubleshoot a computer problem." },
-    { name: "Morgan", age: 34, occupation: "Restaurant manager", profile: "Busy, practical, dry sense of humor. Wants useful answers without unnecessary explanation. Uses complete sentences.", openingMessage: "I need help writing a message to an employee. It's a bit awkward.", speechStyle: "Concise, composed, dry", mood: "focused", hiddenGoal: "Handle a difficult workplace conversation." },
-    { name: "Jayden", age: 18, occupation: "Student", profile: "Energetic, distractible, jokes around, and sometimes changes subjects. Uses casual internet language but not in every sentence.", openingMessage: "how do people actually study for exams without going insane", speechStyle: "Relaxed, energetic, casual", mood: "overwhelmed", hiddenGoal: "Find a realistic study strategy." },
-    { name: "Riley", age: 23, occupation: "Freelance designer", profile: "Creative and opinionated. Dislikes generic advice and will push back when suggestions feel impersonal. Writes thoughtfully.", openingMessage: "Could you give me honest feedback on an idea? I'd rather hear what's wrong with it than get empty praise.", speechStyle: "Thoughtful, candid, relaxed", mood: "curious", hiddenGoal: "Get candid feedback on a creative idea." }
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  const names = ["Alex","Sam","Jordan","Taylor","Casey","Morgan","Jamie","Riley","Cameron","Avery","Drew","Quinn","Robin","Jules","Micah","Sasha","Devin","Rowan","Elliot","Reese"];
+  const surnames = ["Bennett","Cole","Hayes","Morgan","Reed","Brooks","Parker","Diaz","Foster","Kim","Patel","Wright","Chen","Price","Turner"];
+  const occupations = ["student","retired mechanic","night-shift nurse","freelance illustrator","warehouse supervisor","graduate researcher","small business owner","barista","software tester","parent working from home","electrician","museum assistant","accountant","delivery driver","music teacher"];
+  const traits = [
+    "quietly competitive","warm but guarded","blunt and impatient with waffle","curious and easily sidetracked",
+    "meticulous and skeptical","optimistic but disorganized","dryly funny and observant","confident but surprisingly sensitive",
+    "shy with strangers and outspoken about favorite subjects","generous but stubborn","highly analytical and socially awkward",
+    "dramatic about minor inconveniences","calm under pressure but terrible at asking for help","playful and impulsive",
+    "formal at work and chaotic everywhere else","independent and suspicious of easy answers","earnest, literal-minded and easily embarrassed",
+    "charming but forgetful","ambitious and impatient with themselves","patient until someone wastes their time"
   ];
-  const base = people[Math.floor(Math.random() * people.length)];
-  const variations = [
-    "They are having a surprisingly good day and are more patient than usual.",
-    "They are short on time and prefer a direct answer.",
-    "They are skeptical because previous advice has not helped.",
-    "They are embarrassed to ask and try to hide it with humor.",
-    "They are curious and enjoy understanding why something works.",
-    "They are stressed, but still trying to be considerate."
+  const quirks = [
+    "often edits a thought halfway through sending it","uses precise terminology but forgets ordinary words",
+    "sends short messages and expects the other person to keep up","writes long explanations when nervous",
+    "uses humor to deflect uncomfortable topics","rarely uses punctuation","carefully distinguishes facts from guesses",
+    "changes their mind when given convincing evidence","asks blunt questions without intending to be rude",
+    "is easily distracted by something happening nearby","has a habit of overexplaining practical details",
+    "does not trust advice that sounds too polished","sometimes sends a follow-up correction"
   ];
-  const moods = ["curious", "stressed", "hopeful", "frustrated", "embarrassed", "focused"];
+  const situations = [
+    ["My laptop keeps disconnecting from Wi-Fi, usually when I'm on a video call. I've restarted it twice and I'm getting nowhere.","Troubleshoot an intermittent connection.","They use a Windows laptop and need a reliable fix before tomorrow."],
+    ["I need to write a message to someone I work with. I know what I want to say, but every version sounds harsher than I mean it.","Write a tactful workplace message.","They want to be direct without damaging the relationship."],
+    ["I'm trying to understand a topic for class and the textbook explanation is making it harder, not easier.","Understand a difficult school topic.","They learn best from concrete examples and short explanations."],
+    ["I've got an idea for a small project and I want someone to find the holes in it before I waste money.","Get critical feedback on a project idea.","They prefer honest criticism over encouragement."],
+    ["Can you help me figure out why my monthly budget never seems to match what actually leaves my account?","Find a budgeting discrepancy.","They have irregular expenses and limited time to track them."],
+    ["I have a recipe that keeps coming out wrong. The flavor is fine, but the texture is completely off.","Troubleshoot a cooking problem.","They have already tried changing the cooking time."],
+    ["I'm looking at two job offers and the obvious choice isn't necessarily the right one.","Compare two job offers.","Schedule, stability and growth all matter to them."],
+    ["I need help making sense of a confusing error message. I can paste it here if that helps.","Understand a technical error.","They can provide the exact error and relevant context."],
+    ["I've been putting off organizing a messy folder of files. What's a sensible way to tackle it without losing anything?","Create a safe file-organization plan.","They are worried about accidentally deleting something important."],
+    ["I want to get better at drawing, but practicing randomly isn't really getting me anywhere.","Build a practical art-practice routine.","They have limited time and dislike repetitive drills."],
+    ["My landlord sent me a notice and I'm not sure what it actually requires me to do.","Understand a housing notice.","They need plain-language clarification and know their location's rules may matter."],
+    ["I have a presentation coming up and the slides look like a wall of text.","Improve a presentation.","They want it clear and engaging without making it flashy."]
+  ];
+  const styles = ["plainspoken and concise","formal and exact","casual with occasional slang","fragmented, quick messages","thoughtful and detailed","dry and understated","enthusiastic and expressive","reserved and careful"];
+  const age = 13 + Math.floor(Math.random() * 78);
+  const name = pick(names) + " " + pick(surnames);
+  const occupation = pick(occupations);
+  const traitA = pick(traits), traitB = pick(traits), quirk = pick(quirks);
+  const situation = pick(situations);
+  const style = pick(styles);
   return {
-    ...base,
-    profile: base.profile + " " + variations[Math.floor(Math.random() * variations.length)],
-    mood: moods[Math.floor(Math.random() * moods.length)]
+    name, age, occupation,
+    profile: "A " + age + "-year-old " + occupation + ". They are " + traitA + ", but also " + traitB + ". Their communication is " + style + "; " + quirk + ". Their reactions should follow their specific motives and temperament rather than a fixed customer archetype.",
+    openingMessage: situation[0], speechStyle: style, mood: pick(["curious","stressed","focused","skeptical","hopeful","tired","excited","embarrassed"]),
+    hiddenGoal: situation[1], contextFacts: [situation[2]], patience: 1 + Math.floor(Math.random() * 5),
+    expertise: pick(["beginner","practical experience","well-informed hobbyist","professional experience","academic background","topic-specific expert"])
   };
 }
 
