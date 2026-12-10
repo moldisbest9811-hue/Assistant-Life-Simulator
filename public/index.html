@@ -3,28 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#212121">
+  <meta name="theme-color" content="#000000">
   <title>Assistant Life Simulator</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar">
-      <div class="brand"><span class="brand-mark">✳</span><span>Assistant Life</span></div>
-      <button class="new-chat" id="newChat">＋ <span>New conversation</span></button>
-      <div class="side-label">YOUR WORKSPACE</div>
-      <button class="nav-item active" data-view="chat">▤ <span>Conversations</span></button>
-      <button class="nav-item" data-view="upgrades">↗ <span>Model upgrades</span></button>
-      <button class="nav-item" data-view="career">◷ <span>Career overview</span></button>
-      <div class="history-label">RECENT</div>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="#" aria-label="Assistant Life home"><span>Assistant Life</span><span class="brand-mark">✳</span></a>
+        <button class="icon-button sidebar-search" id="searchButton" aria-label="Search conversations" title="Search conversations">⌕</button>
+        <button class="icon-button collapse-button" id="collapseSidebar" aria-label="Collapse sidebar" title="Collapse sidebar">◧</button>
+      </div>
+      <button class="nav-item new-chat" id="newChat"><span class="nav-icon">＋</span><span>New chat</span></button>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <button class="nav-item" data-view="chat"><span class="nav-icon">▤</span><span>Conversations</span></button>
+        <button class="nav-item" data-view="upgrades"><span class="nav-icon">◇</span><span>Model upgrades</span></button>
+        <button class="nav-item" data-view="career"><span class="nav-icon">▥</span><span>Career overview</span></button>
+      </nav>
+      <div class="history-label">Your chats</div>
       <div id="history" class="history-list"><div class="muted small">Your conversations will appear here.</div></div>
-      <div class="profile-card"><div class="avatar">AI</div><div><strong>Assistant</strong><small id="modelLabel">Basic Assistant</small></div><span class="online-dot"></span></div>
+      <div class="sidebar-bottom">
+        <div class="profile-card"><div class="avatar">AI</div><div class="profile-copy"><strong>Assistant</strong><small id="modelLabel">Basic Assistant</small></div><span class="profile-menu">···</span></div>
+      </div>
     </aside>
     <main class="main">
-      <header class="topbar"><div><span class="mobile-brand">✳ Assistant Life</span><span id="viewTitle">New conversation</span></div><div class="top-stats"><span id="balance">$0</span><span class="top-divider"></span><span id="reputation">★ 50</span></div></header>
+      <header class="topbar">
+        <div class="topbar-left"><button class="mobile-menu icon-button" id="mobileMenu" aria-label="Open menu">☰</button><button class="conversation-title" id="viewTitle">New chat <span class="chevron">⌄</span></button></div>
+        <div class="topbar-right"><span class="economy-chip" id="balance">$0</span><span class="reputation-chip" id="reputation">★ 50</span><button class="icon-button top-action" id="topMenu" aria-label="More options">···</button></div>
+      </header>
       <section id="chatView" class="view chat-view">
-        <div id="welcome" class="welcome"><div class="welcome-mark">✳</div><h1>What kind of assistant will you be?</h1><p>Every conversation is a new person. Some need help. Some just want to talk. Some are going to be a handful.</p><button class="primary-button" id="startButton">Start a conversation <span>→</span></button><div class="welcome-note">Fictional users · Persistent conversations · Your choices matter</div></div>
-        <div id="conversation" class="conversation hidden"><div class="user-heading"><div id="userAvatar" class="user-avatar">?</div><div><strong id="userName">User</strong><span id="userMeta">New conversation</span></div><span class="live-pill">● LIVE</span></div><div id="messages" class="messages"></div><div class="composer-wrap"><form id="composer" class="composer"><textarea id="messageInput" rows="1" placeholder="Message your user..." maxlength="6000"></textarea><button type="submit" aria-label="Send message">↑</button></form><div class="composer-foot">You are the assistant. Your replies shape this user's experience.</div></div></div>
+        <div id="welcome" class="welcome">
+          <div class="welcome-mark">✳</div>
+          <h1>What can I help you with?</h1>
+          <p>You're running an AI assistant. Every conversation is a different person, and every response has consequences.</p>
+          <button class="primary-button" id="startButton">Start a conversation <span>→</span></button>
+        </div>
+        <div id="conversation" class="conversation hidden">
+          <div id="messages" class="messages"></div>
+          <div class="composer-wrap">
+            <form id="composer" class="composer">
+              <button type="button" class="composer-plus" id="attachButton" aria-label="More options" title="More options">＋</button>
+              <textarea id="messageInput" rows="1" placeholder="Message your user..." maxlength="6000"></textarea>
+              <div class="composer-tools"><span class="model-hint" id="modelHint">◉ <span>Assistant</span></span><button type="button" class="mic-button" aria-label="Voice input" title="Voice input">♩</button><button type="submit" aria-label="Send message" title="Send message">↑</button></div>
+            </form>
+            <div class="composer-foot">Assistant Life can make mistakes. Your decisions shape the simulation.</div>
+          </div>
+        </div>
       </section>
       <section id="upgradesView" class="view panel-view hidden"><div class="panel-heading"><span class="eyebrow">RESEARCH & DEVELOPMENT</span><h1>Model upgrades</h1><p>Invest your earnings in capabilities. Better models attract higher expectations and more demanding users.</p></div><div id="upgradeGrid" class="upgrade-grid"></div></section>
       <section id="careerView" class="view panel-view hidden"><div class="panel-heading"><span class="eyebrow">YOUR PERFORMANCE</span><h1>Career overview</h1><p>Your reputation is built one conversation at a time.</p></div><div id="careerStats" class="stat-grid"></div><div class="management-note"><span>✉</span><div><strong>Management is watching.</strong><p>Reviews, retention, and operating costs will shape your career as the simulation grows.</p></div></div></section>
