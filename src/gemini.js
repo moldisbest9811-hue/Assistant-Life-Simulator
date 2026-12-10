@@ -1,4 +1,4 @@
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-4-hydrogen";
 
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 const MAX_ATTEMPTS = 4;
@@ -64,7 +64,7 @@ async function generateJSON(prompt) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${process.env.GEMINI_API_KEY}`;
   const response = await requestWithRetry(endpoint, {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
-    generationConfig: { temperature: 1.12, responseMimeType: "application/json" }
+    generationConfig: { responseMimeType: "application/json" }
   });
 
   const data = await response.json();
