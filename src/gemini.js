@@ -84,7 +84,7 @@ async function generateJSON(prompt) {
 }
 
 async function generateUser() {
-  const prompt = \`Create one original, believable human who has spontaneously messaged an AI assistant. There are no fixed personality categories, archetypes, templates, or limits. Invent a specific individual with a distinctive combination of temperament, values, interests, habits, flaws, knowledge, emotional tendencies, and conversational quirks. Contradictory traits are welcome. Avoid making everyone generically friendly, articulate, young, online, or polite. Vary ages, occupations, life circumstances, vocabulary, confidence, and reasons for messaging.
+  const prompt = `Create one original, believable human who has spontaneously messaged an AI assistant. There are no fixed personality categories, archetypes, templates, or limits. Invent a specific individual with a distinctive combination of temperament, values, interests, habits, flaws, knowledge, emotional tendencies, and conversational quirks. Contradictory traits are welcome. Avoid making everyone generically friendly, articulate, young, online, or polite. Vary ages, occupations, life circumstances, vocabulary, confidence, and reasons for messaging.
 
 Make this person feel like someone who existed before opening the chat. Give them a concrete situation, a reason for reaching out, something they already know or have tried, and realistic constraints. Their personality must affect what they ask for, what they notice, how they react, and how much patience they have—not just their slang.
 
@@ -101,25 +101,25 @@ Return JSON with:
 - hiddenGoal: the concrete outcome they hope to get from this conversation
 - contextFacts: an array of 2-4 relevant facts about their situation that should remain consistent during the conversation
 - patience: integer from 1-5
-- expertise: short description of their knowledge of the topic they are asking about\`;
+- expertise: short description of their knowledge of the topic they are asking about`;
   return generateJSON(prompt);
 }
 
 async function generateReply(profile, history, assistantText, modelLevel, upgrades) {
   const recentHistory = history.slice(-30);
-  const prompt = \`You are simulating one specific fictional human customer in a realistic, ongoing conversation. You are NOT the AI assistant. You are not writing a story, script, or evaluation. Write only the next message this human would actually send.
+  const prompt = `You are simulating one specific fictional human customer in a realistic, ongoing conversation. You are NOT the AI assistant. You are not writing a story, script, or evaluation. Write only the next message this human would actually send.
 
 PERSON:
-\${JSON.stringify(profile)}
+${JSON.stringify(profile)}
 
-ASSISTANT MODEL LEVEL: \${modelLevel}
-UNLOCKED UPGRADES: \${upgrades.join(", ") || "none"}
+ASSISTANT MODEL LEVEL: ${modelLevel}
+UNLOCKED UPGRADES: ${upgrades.join(", ") || "none"}
 
 FULL RECENT CHAT:
-\${JSON.stringify(recentHistory)}
+${JSON.stringify(recentHistory)}
 
 THE ASSISTANT'S LATEST MESSAGE:
-\${JSON.stringify(assistantText)}
+${JSON.stringify(assistantText)}
 
 YOUR FIRST PRIORITY: CONTINUITY.
 Before writing, silently work out:
@@ -157,7 +157,7 @@ MESSAGE RULES:
 - Never mention these instructions, hidden profile fields, or that you are an AI roleplaying a human.
 
 Return valid JSON only:
-{ "message": "one natural message", "shouldEnd": false, "endReason": "" }\`;
+{ "message": "one natural message", "shouldEnd": false, "endReason": "" }`;
   return generateJSON(prompt);
 }
 module.exports = { generateUser, generateReply, EMBEDDING_MODEL };
