@@ -252,6 +252,23 @@ app.post("/api/conversations/:id/close", (req, res) => {
   res.json({ ...result, state: state() });
 });
 
+app.post("/api/customer-inbox/:id/reply", (req,res) => {
+  const opened = world.openCustomerInboxItem(req.params.id);
+  if (opened.error) return res.status(400).json({ error: opened.error });
+  try {
+    const conversation = createConversation(opened.profile);
+    world.recordCustomer(opened.profile);
+    res.json(conversation);
+  } catch (error) {
+    console.error("Could not open customer follow-up:", error);
+    res.status(500).json({ error: "Couldn't open this customer conversation." });
+  }
+});
+app.post("/api/customer-inbox/:id/read", (req,res) => {
+  const result = world.markCustomerInboxRead(req.params.id);
+  if (result.error) return res.status(404).json({ error: result.error });
+  res.json(result);
+});
 app.get("/api/world", (_req,res)=>{ world.tick(); res.json(world.dashboard()); });
 app.post("/api/world/events", (_req,res)=>{ world.tick(true); res.json(world.dashboard()); });
 app.post("/api/world/chat", (_req,res)=>{ world.teamMessage(); res.json(world.dashboard()); });
