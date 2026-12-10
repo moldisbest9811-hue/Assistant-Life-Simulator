@@ -104,16 +104,31 @@ function recordReview(profile, rating) {
 }
 
 function storyFor(row, profile) {
- const stage = row.life_stage || "Getting acquainted";
- const options = [
-  {stage:"A small win",title:"A customer shared good news",body:profile.name+" has made progress on something they mentioned before. They may come back to share the result.",message:"I wanted to give you an update. Something I mentioned last time finally worked out, and I thought you'd appreciate hearing that."},
-  {stage:"A new complication",title:"A customer's plans changed",body:profile.name+" ran into an unexpected complication in their day-to-day life. Their next conversation may start somewhere new.",message:"Well, that plan didn't go exactly how I expected. Something changed, and now I've got a different problem to figure out."},
-  {stage:"A new chapter",title:"A customer reached a new milestone",body:profile.name+" has moved into a new stage of their personal project. Their needs have changed since your last conversation.",message:"A bit of time has passed and things have moved on. I've got a new update, and I could use your perspective again."},
-  {stage:"Word got around",title:"A customer mentioned the assistant to someone",body:profile.name+" spoke positively about a previous interaction. A recommendation may follow.",message:"I mentioned our last conversation to someone I know. They might reach out too. Anyway, I've got another question for you."}
- ];
+ const occupation=String(profile.occupation||"").toLowerCase();
+ const goal=String(profile.hiddenGoal||"their personal project");
+ let options;
+ if (occupation.includes("student") || occupation.includes("research")) {
+  options=[
+   {stage:"A small win",title:"A customer got encouraging results",body:profile.name+" received useful feedback related to "+goal+".",message:"I got the feedback back, and it was better than I expected. I think what we discussed helped. I've got a new question now."},
+   {stage:"A new complication",title:"A customer's schedule changed",body:profile.name+" has a new deadline or scheduling problem that may affect their plans.",message:"My schedule got completely rearranged, so the plan we talked about needs adjusting. Can I run something by you?"},
+   {stage:"A new chapter",title:"A customer reached an academic milestone",body:profile.name+" has moved forward with their studies and is figuring out what comes next.",message:"A lot has happened since we last talked. I finished that stage, and now I'm trying to work out the next step."}
+  ];
+ } else if (occupation.includes("business") || occupation.includes("shop") || occupation.includes("owner")) {
+  options=[
+   {stage:"A small win",title:"A customer's business picked up",body:profile.name+" reported a promising new customer or order after working toward "+goal+".",message:"Business has actually picked up a bit. I wasn't expecting that so soon. Now I've got a new problem to solve."},
+   {stage:"A new complication",title:"A supplier issue disrupted a customer's plans",body:profile.name+" is dealing with a practical setback that could affect their business.",message:"Well, a supplier just changed the terms on me. The plan we discussed needs a rethink."},
+   {stage:"A new chapter",title:"A customer is considering an expansion",body:profile.name+" is weighing a new opportunity and the responsibilities that come with it.",message:"I've got an opportunity to expand a little, but I'm not sure the numbers make sense. Can you help me think it through?"}
+  ];
+ } else {
+  options=[
+   {stage:"A small win",title:"A customer shared good news",body:profile.name+" made progress on "+goal+". They may return to share the result.",message:"I wanted to give you an update. Something I mentioned last time finally worked out, and I thought you'd appreciate hearing that."},
+   {stage:"A new complication",title:"A customer's plans changed",body:profile.name+" ran into an unexpected complication in their day-to-day life.",message:"Well, that plan didn't go exactly how I expected. Something changed, and now I've got a different problem to figure out."},
+   {stage:"A new chapter",title:"A customer reached a new milestone",body:profile.name+" has moved into a new stage of their personal project. Their needs have changed.",message:"A bit of time has passed and things have moved on. I've got a new update, and I could use your perspective again."},
+   {stage:"Word got around",title:"A customer recommended the assistant",body:profile.name+" spoke positively about a previous interaction. A recommendation may follow.",message:"I mentioned our last conversation to someone I know. They might reach out too. Anyway, I've got another question for you."}
+  ];
+ }
  return pick(options);
 }
-
 function tick(force=false) {
  const rows = db.prepare("SELECT * FROM npc_relationships WHERE visits>0 ORDER BY RANDOM() LIMIT 8").all();
  if (!rows.length) return;
