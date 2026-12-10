@@ -129,16 +129,16 @@ function deliverContract(id) {
 }
 function hireStaff(id) {
  const s=db.prepare("SELECT * FROM company_staff WHERE id=?").get(id);
- if(!s || s.hired_at!=="1970-01-01 00:00:00") return {error:"This specialist is already on the team."};
+ if(!s || s.hired) return {error:"This specialist is already on the team."};
  const g=db.prepare("SELECT balance FROM game_state WHERE id=1").get();
  if(g.balance<s.salary*2) return {error:"Hiring requires two pay periods of salary in reserve."};
  db.prepare("UPDATE game_state SET balance=balance-? WHERE id=1").run(s.salary*2);
- db.prepare("UPDATE company_staff SET hired_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
+ db.prepare("UPDATE company_staff SET hired=1,hired_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
  event("People","New specialist hired: "+s.name,s.name+" joined as "+s.role+". Payroll reserve: $"+(s.salary*2)+".","positive");
  return {success:true};
 }
 function moraleEvent() {
- const s=db.prepare("SELECT * FROM company_staff WHERE hired_at<>'1970-01-01 00:00:00' ORDER BY RANDOM() LIMIT 1").get();
+ const s=db.prepare("SELECT * FROM company_staff WHERE hired=1 ORDER BY RANDOM() LIMIT 1").get();
  if(!s) return {error:"Hire a specialist before holding a team check-in."};
  const delta=s.morale<55?15:7;
  db.prepare("UPDATE company_staff SET morale=MIN(100,morale+?) WHERE id=?").run(delta,s.id);
