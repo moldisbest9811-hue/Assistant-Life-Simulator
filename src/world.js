@@ -62,6 +62,17 @@ function ensureDaily(){
   db.prepare("INSERT INTO daily_challenges (day,title,description,target,reward) VALUES (?,?,?,?,?)").run(day,...c);
  }
 }
+function advanceDaily(title){
+ const challenge=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());
+ if(!challenge||challenge.title!==title||challenge.claimed)return;
+ db.prepare("UPDATE daily_challenges SET progress=MIN(target,progress+1) WHERE day=?").run(today());
+ const updated=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());
+ if(updated.progress>=updated.target){
+  db.prepare("UPDATE game_state SET balance=balance+? WHERE id=1").run(updated.reward);
+  db.prepare("UPDATE daily_challenges SET claimed=1 WHERE day=?").run(today());
+  addFeed("Challenge","Daily challenge completed","You earned $"+updated.reward+" for: "+updated.title+".");
+ }
+}
 function unlock(id){
  const row=db.prepare("SELECT * FROM achievements WHERE id=?").get(id);
  if(row && !row.unlocked_at) db.prepare("UPDATE achievements SET unlocked_at=CURRENT_TIMESTAMP WHERE id=?").run(id);
@@ -105,23 +116,13 @@ function recordCustomer(profile){
  if(count>=1)unlock("first_chat");
  const returning=db.prepare("SELECT visits FROM npc_relationships WHERE user_name=?").get(profile.name);
  if(returning?.visits>1)unlock("regular");
- const daily=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());
- if(daily?.title==="Conversation starter"&&!daily.claimed){
-  db.prepare("UPDATE daily_challenges SET progress=MIN(target,progress+1) WHERE day=?").run(today());
-  const updated=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());
-  if(updated.progress>=updated.target){db.prepare("UPDATE game_state SET balance=balance+? WHERE id=1").run(updated.reward);db.prepare("UPDATE daily_challenges SET claimed=1 WHERE day=?").run(today());addFeed("Challenge","Daily challenge completed","You earned $"+updated.reward+" for: "+updated.title+".");}
- }
+ advanceDaily("Conversation starter");
 }
 function recordClose(profile,rating){
  const affinity=Math.max(0,Math.min(100,50+(Number(rating)-3)*12));
  db.prepare("UPDATE npc_relationships SET affinity=?,last_seen=CURRENT_TIMESTAMP WHERE user_name=?").run(affinity,profile.name);
  if(Number(rating)===5)unlock("five_star");
- const day=today(), challenge=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(day);
- if(challenge && !challenge.claimed && ((challenge.title==="Five-star service"&&rating>=4)||(challenge.title==="Busy day"))){
-  db.prepare("UPDATE daily_challenges SET progress=MIN(target,progress+1) WHERE day=?").run(day);
- }
- const c=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(day);
- if(c && c.progress>=c.target && !c.claimed){db.prepare("UPDATE game_state SET balance=balance+? WHERE id=1").run(c.reward);db.prepare("UPDATE daily_challenges SET claimed=1 WHERE day=?").run(day);addFeed("Challenge","Daily challenge completed", "You earned $"+c.reward+" for: "+c.title+".");}
+ if(Number(rating)>=4)advanceDaily("Five-star service");
 }
 function returningCustomer(){
  const rows=db.prepare("SELECT profile_json,visits,user_name,affinity FROM npc_relationships WHERE visits>=1 ORDER BY RANDOM() LIMIT 8").all();
@@ -166,15 +167,9 @@ function purchaseOffice(id){
  return {success:true};
 }
 function action(type){
- if(type==="checkin"){
-  const daily=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());
-  if(daily?.title==="Team player"&&!daily.claimed){db.prepare("UPDATE daily_challenges SET progress=MIN(target,progress+1) WHERE day=?").run(today());}
- }
- if(type==="message"){
-  const daily=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());
-  if(daily?.title==="Busy day"&&!daily.claimed){db.prepare("UPDATE daily_challenges SET progress=MIN(target,progress+1) WHERE day=?").run(today());}
- }
- if(type==="incident"){unlock("problem_solver");const daily=db.prepare("SELECT * FROM daily_challenges WHERE day=?").get(today());if(daily?.title==="Keep the lights on"&&!daily.claimed){db.prepare("UPDATE daily_challenges SET progress=MIN(target,progress+1) WHERE day=?").run(today());}}
+ if(type==="checkin")advanceDaily("Team player");
+ if(type==="message")advanceDaily("Busy day");
+ if(type==="incident"){unlock("problem_solver");advanceDaily("Keep the lights on");}
  if(type==="hire")unlock("team_builder");
  if(type==="night")unlock("night_shift");
 }
