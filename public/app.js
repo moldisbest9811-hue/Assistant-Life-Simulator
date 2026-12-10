@@ -84,13 +84,19 @@ async function sendMessage(event) {
   if (!activeConversation || activeConversation.status !== "open") return;
   const input = $("messageInput"); const content = input.value.trim(); if (!content) return;
   input.value = ""; input.style.height = "auto";
-  const button = $("composer").querySelector('button[type="submit"]'); button.disabled = true;
+  const button = $("composer").querySelector('button[type="submit']"); button.disabled = true;
+  const typing = document.createElement("div");
+  typing.className = "message user typing-message";
+  typing.innerHTML = '<div class="typing-bubble" aria-label="User is typing"><i></i><i></i><i></i></div>';
+  $("messages").appendChild(typing);
+  $("messages").scrollTop = $("messages").scrollHeight;
   try {
     const result = await api("/api/conversations/" + activeConversation.id + "/messages", { method: "POST", body: JSON.stringify({ content }) });
+    typing.remove();
     renderConversation(result.conversation);
     if (result.shouldEnd) await finishConversation(result.endReason || "The user has ended the conversation.");
     await refreshState(); await refreshHistory();
-  } catch (e) { toast(e.message); input.value = content; }
+  } catch (e) { typing.remove(); toast(e.message); input.value = content; }
   finally { button.disabled = false; input.focus(); }
 }
 async function finishConversation(reason) {
