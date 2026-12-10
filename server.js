@@ -149,6 +149,7 @@ app.post("/api/conversations/:id/messages", async (req, res) => {
     // Save both messages only after generation succeeds. Failed API calls never become fake NPC dialogue.
     addMessage(conversation.id, "assistant", content);
     addMessage(conversation.id, "user", reply);
+    world.action("message");
     const updated = getConversation(conversation.id);
     res.json({ conversation: updated, shouldEnd: Boolean(generated?.shouldEnd), endReason: generated?.endReason || "" });
   } catch (error) {
@@ -191,8 +192,10 @@ app.post("/api/company/market/update", (_req,res)=>res.json({...company.marketUp
 app.get("/api/management", (_req, res) => res.json(managementInbox()));
 app.post("/api/management/:id/read", (req, res) => { markManagementRead(Number(req.params.id)); res.json({ success: true }); });
 app.post("/api/shifts/start", (req, res) => {
-  const result = startShift(String(req.body.type || ""));
+  const type = String(req.body.type || "");
+  const result = startShift(type);
   if (result.error) return res.status(400).json(result);
+  if (type === "night") world.action("night");
   res.json(result);
 });
 app.post("/api/shifts/end", (_req, res) => {
