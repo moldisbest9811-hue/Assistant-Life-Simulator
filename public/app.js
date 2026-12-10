@@ -58,10 +58,27 @@ function renderConversation(conversation) {
 }
 async function loadConversation(id) { try { renderConversation(await api("/api/conversations/" + id)); showView("chat"); await refreshHistory(); } catch (e) { toast(e.message); } }
 async function newConversation() {
-  $("startButton").disabled = true; $("newChat").disabled = true;
-  try { renderConversation(await api("/api/users/new", { method: "POST", body: "{}" })); showView("chat"); await refreshState(); await refreshHistory(); }
-  catch (e) { toast(e.message); }
-  finally { $("startButton").disabled = false; $("newChat").disabled = false; }
+  const start = $("startButton");
+  const newChat = $("newChat");
+  const oldLabel = start.textContent;
+  start.disabled = true;
+  newChat.disabled = true;
+  start.textContent = "Finding someone...";
+  toast("Finding a new person to talk to…");
+  try {
+    const conversation = await api("/api/users/new", { method: "POST", body: "{}" });
+    renderConversation(conversation);
+    showView("chat");
+    await refreshState();
+    await refreshHistory();
+  } catch (e) {
+    console.error("Could not create conversation:", e);
+    toast("Couldn't create a conversation: " + e.message);
+  } finally {
+    start.disabled = false;
+    start.textContent = oldLabel;
+    newChat.disabled = false;
+  }
 }
 function renderUpgrades() {
   $("upgradeGrid").innerHTML = gameState.upgradeCatalog.map(item => {
@@ -116,7 +133,21 @@ $("mobileMenu").addEventListener("click", () => $("sidebar").classList.toggle("m
 $("searchButton").addEventListener("click", () => { const term = prompt("Search your conversations:"); if (!term) return; const match = [...$("history").querySelectorAll(".history-item")].find(item => item.textContent.toLowerCase().includes(term.toLowerCase())); if (match) match.click(); else toast("No matching conversation found."); });
 $("attachButton").addEventListener("click", () => toast("Additional tools will unlock as the simulator develops."));
 $("topMenu").addEventListener("click", () => toast("Conversation options are coming soon."));
+window.addEventListener("error", event => {
+  console.error("Interface error:", event.error || event.message);
+  toast("Interface error. Open the browser console for details.");
+});
+window.addEventListener("unhandledrejection", event => {
+  console.error("Background request failed:", event.reason);
+  toast("A request failed. Check that the game server is running.");
+});
 (async function init() {
-  try { await refreshState(); await refreshHistory(); }
-  catch (e) { toast("Could not connect to the game server."); }
+  try {
+    await api("/api/health");
+    await refreshState();
+    await refreshHistory();
+  } catch (e) {
+    console.error("Game startup failed:", e);
+    toast("Can't reach the game server. Start it with npm start.");
+  }
 })();
