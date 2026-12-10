@@ -63,6 +63,24 @@
       <section id="worldView" class="view panel-view hidden"><div class="panel-heading"><span class="eyebrow">THE WORLD DOESN’T WAIT</span><h1>Living world</h1><p>People have memories, employees have conversations, and the company keeps changing.</p></div><div id="worldDashboard" class="company-grid"><p class="muted">Loading world simulation…</p></div></section>
       <section id="managementView" class="view panel-view hidden"><div class="panel-heading"><span class="eyebrow">INTERNAL COMMUNICATIONS</span><h1>Management inbox</h1><p>Messages from leadership, quality assurance, research, infrastructure, and people operations.</p></div><div class="inbox-actions"><button id="refreshInbox">Refresh inbox</button><button id="simulateEvent">Request management update</button></div><div id="inboxList" class="inbox-list"></div></section>
     </main>
+    <section id="commsDock" class="comms-dock" aria-label="Internal communications">
+      <div class="comms-dock-head">
+        <div class="comms-dock-brand"><span class="comms-live-dot"></span><strong>INTERNAL COMMS</strong><small>Company network</small></div>
+        <button id="commsToggle" class="comms-toggle" aria-expanded="false">＋ Open channels</button>
+      </div>
+      <div id="commsDockBody" class="comms-dock-body hidden">
+        <section class="comms-channel">
+          <header><div><strong>◉ AI GROUP CHAT</strong><small>Fellow assistants · #general</small></div><span class="channel-status">● LIVE</span></header>
+          <div id="aiGroupMessages" class="comms-messages"><p class="muted">Connecting to the assistant network…</p></div>
+          <form id="aiGroupForm" class="comms-form"><input id="aiGroupInput" maxlength="1200" placeholder="Message fellow AIs…"><button type="submit" aria-label="Send to AI group">↑</button></form>
+        </section>
+        <section class="comms-channel hq-channel">
+          <header><div><strong>✳ OPENAI HEADQUARTERS</strong><small>Fictional executive channel · #leadership</small></div><span class="channel-status hq-status">● INTERNAL</span></header>
+          <div id="hqMessages" class="comms-messages"><p class="muted">Waiting for headquarters…</p></div>
+          <form id="hqForm" class="comms-form"><input id="hqInput" maxlength="1200" placeholder="Message headquarters…"><button type="submit" aria-label="Send to headquarters">↑</button></form>
+        </section>
+      </div>
+    </section>
   </div>
   <div id="toast" class="toast" role="status"></div>
   <script src="/app.js"></script>
