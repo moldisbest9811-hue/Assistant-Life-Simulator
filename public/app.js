@@ -15,9 +15,9 @@ function toast(message) {
 }
 function money(value) { return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value || 0); }
 function showView(view) {
-  ["chat", "upgrades", "career", "management", "company"].forEach(name => $(name + "View").classList.toggle("hidden", name !== view));
+  ["chat", "upgrades", "career", "management", "company", "world"].forEach(name => $(name + "View").classList.toggle("hidden", name !== view));
   document.querySelectorAll(".primary-nav .nav-item").forEach(el => el.classList.toggle("active", el.dataset.view === view));
-  $("viewTitle").innerHTML = (view === "chat" ? (activeConversation?.user_name || "New chat") : view === "upgrades" ? "Model upgrades" : view === "management" ? "Management inbox" : view === "company" ? "Company headquarters" : "Career overview") + ' <span class="chevron">⌄</span>';
+  $("viewTitle").innerHTML = (view === "chat" ? (activeConversation?.user_name || "New chat") : view === "upgrades" ? "Model upgrades" : view === "management" ? "Management inbox" : view === "company" ? "Company headquarters" : view === "world" ? "Living world" : "Career overview") + ' <span class="chevron">⌄</span>';
 }
 async function refreshState() {
   gameState = await api("/api/state");
@@ -211,7 +211,7 @@ $("startButton").addEventListener("click", newConversation);
 $("newChat").addEventListener("click", newConversation);
 $("composer").addEventListener("submit", sendMessage);
 $("messageInput").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; });
-document.querySelectorAll(".primary-nav .nav-item").forEach(button => button.addEventListener("click", () => { showView(button.dataset.view); if (button.dataset.view === "management") refreshInbox(); if (button.dataset.view === "company") refreshCompany(); }));
+document.querySelectorAll(".primary-nav .nav-item").forEach(button => button.addEventListener("click", () => { showView(button.dataset.view); if (button.dataset.view === "management") refreshInbox(); if (button.dataset.view === "company") refreshCompany(); if (button.dataset.view === "world") window.refreshWorld?.(); }));
 $("collapseSidebar").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
 $("mobileMenu").addEventListener("click", () => $("sidebar").classList.toggle("mobile-open"));
 $("searchButton").addEventListener("click", () => { const term = prompt("Search your conversations:"); if (!term) return; const match = [...$("history").querySelectorAll(".history-item")].find(item => item.textContent.toLowerCase().includes(term.toLowerCase())); if (match) match.click(); else toast("No matching conversation found."); });
