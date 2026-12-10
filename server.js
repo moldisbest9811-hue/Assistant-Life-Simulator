@@ -1,12 +1,50 @@
 require("dotenv").config();
 const express = require("express");
 const path = require("node:path");
+const fs = require("node:fs");
+const crypto = require("node:crypto");
 const { state, addMessage, getConversation, createConversation, closeConversation, buyUpgrade, db } = require("./src/engine");
 const { generateUser, generateReply } = require("./src/gemini");
 
 const app = express();
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "12mb" }));
 app.use(express.static(path.join(__dirname, "public")));
+
+const uploadDir = path.join(__dirname, "data", "uploads");
+fs.mkdirSync(uploadDir, { recursive: true });
+const allowedExtensions = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf", ".txt", ".md", ".csv", ".json", ".js", ".ts", ".py", ".cpp", ".h", ".html", ".css", ".zip"]);
+const maxUploadBytes = 8 * 1024 * 1024;
+
+app.post("/api/conversations/:id/attachments", (req, res) => {
+  const conversation = getConversation(req.params.id);
+  if (!conversation) return res.status(404).json({ error: "Conversation not found." });
+  if (conversation.status !== "open") return res.status(409).json({ error: "This conversation is closed." });
+  const originalName = path.basename(String(req.body.name || "attachment").replace(/[\\\\/]/g, "_")).slice(0, 180);
+  const extension = path.extname(originalName).toLowerCase();
+  const mimeType = String(req.body.mimeType || "application/octet-stream").slice(0, 120);
+  const encoded = String(req.body.data || "");
+  const match = encoded.match(/^data:[^;,]+;base64,([A-Za-z0-9+/=]+)$/);
+  if (!allowedExtensions.has(extension)) return res.status(415).json({ error: "That file type isn't supported." });
+  if (!match) return res.status(400).json({ error: "The uploaded file data is invalid." });
+  const buffer = Buffer.from(match[1], "base64");
+  if (!buffer.length || buffer.length > maxUploadBytes) return res.status(413).json({ error: "Files must be smaller than 8 MB." });
+  const id = crypto.randomUUID();
+  const storedName = id + extension;
+  fs.writeFileSync(path.join(uploadDir, storedName), buffer, { flag: "wx" });
+  db.prepare("INSERT INTO attachments (id, conversation_id, original_name, stored_name, mime_type, size_bytes) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(id, conversation.id, originalName, storedName, mimeType, buffer.length);
+  res.status(201).json({ attachment: { id, original_name: originalName, mime_type: mimeType, size_bytes: buffer.length } });
+});
+
+app.get("/api/attachments/:id/download", (req, res) => {
+  const item = db.prepare("SELECT * FROM attachments WHERE id = ?").get(req.params.id);
+  if (!item) return res.status(404).json({ error: "Attachment not found." });
+  const filePath = path.join(uploadDir, item.stored_name);
+  if (!fs.existsSync(filePath)) return res.status(404).json({ error: "The stored file is missing." });
+  res.setHeader("Content-Type", "application/octet-stream");
+  res.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + encodeURIComponent(item.original_name));
+  res.sendFile(filePath);
+});
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "Assistant Life Simulator" }));
 app.get("/api/state", (_req, res) => res.json(state()));
