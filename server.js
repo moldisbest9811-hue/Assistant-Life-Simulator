@@ -67,6 +67,7 @@ app.post("/api/reset", (req, res) => {
         DELETE FROM world_events;
         DELETE FROM employee_chat;
         DELETE FROM npc_relationships;
+        DELETE FROM customer_inbox;
         DELETE FROM daily_challenges;
         DELETE FROM minigame_sessions;
         DELETE FROM company_incidents;
