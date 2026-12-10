@@ -41,7 +41,7 @@ function recordVisit(profile) {
   db.prepare("INSERT INTO npc_relationships (user_name,profile_json,referred_by,life_stage,life_json) VALUES (?,?,?,'Getting acquainted',?)")
    .run(profile.name, JSON.stringify(profile), referredBy, JSON.stringify({ chapter: 1, updates: [] }));
  }
- if (referredBy) {
+ if (referredBy && !row?.referred_by) {
   db.prepare("INSERT INTO world_events (kind,title,body) VALUES ('Customer network','A referral arrived',?)")
    .run(profile.name + " heard about the assistant from " + referredBy + ".");
  }
