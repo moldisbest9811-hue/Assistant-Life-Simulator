@@ -132,4 +132,5 @@ function fireManagementEvent() {
   const e = events[Math.floor(Math.random() * events.length)];
   ensureManagement(...e);
 }
-module.exports = { db, state, addMessage, getConversation, createConversation, closeConversation, buyUpgrade, upgradeCatalog, startShift, endShift, managementInbox, markManagementRead, fireManagementEvent };
+const company = require("./company");
+module.exports = { ...company, db, state, addMessage, getConversation, createConversation, closeConversation, buyUpgrade, upgradeCatalog, startShift, endShift, managementInbox, markManagementRead, fireManagementEvent };
