@@ -1,4 +1,5 @@
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const EMBEDDING_MODEL = process.env.EMBEDDING_MODEL || "gemini-embedding-2";
 
 const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 const MAX_ATTEMPTS = 3;
@@ -110,4 +111,4 @@ Return JSON only: { "message": "one natural message", "shouldEnd": false, "endRe
   return generateJSON(prompt);
 }
 
-module.exports = { generateUser, generateReply };
+module.exports = { generateUser, generateReply, EMBEDDING_MODEL };
