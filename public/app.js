@@ -207,6 +207,40 @@ async function finishConversation(reason) {
   toast(`Conversation ended · ${rating}/5 · Earned ${money(result.reward - result.refund)}`);
   renderConversation(await api("/api/conversations/" + activeConversation.id));
 }
+
+function renderCommsMessages(target, messages) {
+  target.innerHTML = messages.map(m => '<article class="comms-message '+(m.role==="you"?"comms-self":"")+'"><div class="comms-message-meta"><strong>'+escapeHTML(m.sender)+'</strong><span>'+escapeHTML(m.role==="you"?"YOU":m.role)+'</span></div><p>'+escapeHTML(m.content)+'</p></article>').join("");
+  target.scrollTop = target.scrollHeight;
+}
+async function refreshComms(channel) {
+  const data = await api("/api/comms/"+channel);
+  renderCommsMessages($(channel==="ai_group"?"aiGroupMessages":"hqMessages"),data.messages);
+}
+async function sendComms(channel,event) {
+  event.preventDefault();
+  const input=$(channel==="ai_group"?"aiGroupInput":"hqInput");
+  const button=input.parentElement.querySelector("button");
+  const content=input.value.trim();
+  if(!content)return;
+  input.disabled=true;button.disabled=true;
+  try {
+    const data=await api("/api/comms/"+channel,{method:"POST",body:JSON.stringify({content})});
+    renderCommsMessages($(channel==="ai_group"?"aiGroupMessages":"hqMessages"),data.messages);
+    input.value="";
+  } catch(error) { toast(error.message); }
+  finally { input.disabled=false;button.disabled=false;input.focus(); }
+}
+$("commsToggle").addEventListener("click",async()=>{
+  const body=$("commsDockBody"),open=body.classList.contains("hidden");
+  body.classList.toggle("hidden",!open);
+  $("commsDock").classList.toggle("expanded",open);
+  $("commsToggle").textContent=open?"− Minimize":"＋ Open channels";
+  $("commsToggle").setAttribute("aria-expanded",String(open));
+  if(open) try { await Promise.all([refreshComms("ai_group"),refreshComms("openai_hq")]); } catch(e) { toast("Internal channels are temporarily unavailable."); }
+});
+$("aiGroupForm").addEventListener("submit",event=>sendComms("ai_group",event));
+$("hqForm").addEventListener("submit",event=>sendComms("openai_hq",event));
+
 $("startButton").addEventListener("click", newConversation);
 $("newChat").addEventListener("click", newConversation);
 $("composer").addEventListener("submit", sendMessage);
