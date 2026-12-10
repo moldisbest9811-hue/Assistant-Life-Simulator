@@ -21,20 +21,31 @@ app.get("/api/conversations/:id", (req, res) => {
   res.json(item);
 });
 
+function createFallbackProfile() {
+  const people = [
+    { name: "Camila", age: 19, occupation: "College student", profile: "Friendly but easily embarrassed. Overthinks simple things and uses humor when nervous.", openingMessage: "wait can i ask you something kinda embarrassing 😭", speechStyle: "Casual, expressive texting", mood: "nervous", hiddenGoal: "Get reassurance about an awkward social situation." },
+    { name: "Derek", age: 27, occupation: "IT support technician", profile: "Direct, impatient with vague answers, but genuinely curious and appreciates practical help.", openingMessage: "my pc keeps restarting and im actually losing my mind", speechStyle: "Blunt, informal messages", mood: "frustrated", hiddenGoal: "Troubleshoot a computer problem." },
+    { name: "Morgan", age: 34, occupation: "Restaurant manager", profile: "Busy, practical, dry sense of humor. Wants useful answers without unnecessary explanation.", openingMessage: "I need help writing a message to an employee. It's a bit awkward.", speechStyle: "Short, matter-of-fact messages", mood: "focused", hiddenGoal: "Handle a difficult workplace conversation." },
+    { name: "Jayden", age: 18, occupation: "Student", profile: "Energetic, distractible, jokes around, and sometimes changes subjects mid-conversation.", openingMessage: "bro how do people actually study for exams without going insane", speechStyle: "Slang, quick messages, occasional emojis", mood: "overwhelmed", hiddenGoal: "Find a realistic study strategy." },
+    { name: "Riley", age: 23, occupation: "Freelance designer", profile: "Creative and opinionated. Dislikes generic advice and will push back when suggestions feel impersonal.", openingMessage: "can you give me honest feedback on an idea? don't just hype me up lol", speechStyle: "Relaxed, thoughtful texting", mood: "curious", hiddenGoal: "Get candid feedback on a creative idea." }
+  ];
+  return people[Math.floor(Math.random() * people.length)];
+}
+
 app.post("/api/users/new", async (_req, res) => {
   try {
-    let profile = await generateUser();
-    if (!profile) {
-      const names = ["Tyler", "Camila", "Derek", "Jayden", "Morgan", "Alex", "Riley", "Sam", "Jordan", "Casey"];
-      const name = names[Math.floor(Math.random() * names.length)];
-      const openers = ["yo can you help me with something", "wait i have a question 😭", "this might be a stupid question but", "okay so i messed something up", "hey are you actually good at coding", "bro what does this even mean"];
-      profile = { name, age: 18 + Math.floor(Math.random() * 35), occupation: "Everyday user", profile: "A fictional user with an improvised personality. Their personality and needs should emerge through conversation.", openingMessage: openers[Math.floor(Math.random() * openers.length)], speechStyle: "Casual texting", mood: "curious", hiddenGoal: "Get help with an unspecified everyday problem." };
+    let profile;
+    try {
+      profile = await generateUser();
+    } catch (error) {
+      console.warn("Gemini user generation unavailable; using local fallback:", error.message);
     }
+    if (!profile) profile = createFallbackProfile();
     if (!profile.name || !profile.openingMessage) throw new Error("The user generator returned an incomplete profile.");
     res.json(createConversation(profile));
   } catch (error) {
     console.error(error);
-    res.status(502).json({ error: "Couldn't generate a new user. Check your Gemini configuration and try again." });
+    res.status(500).json({ error: "Couldn't create a conversation. Check the server terminal for details." });
   }
 });
 
@@ -48,8 +59,13 @@ app.post("/api/conversations/:id/messages", async (req, res) => {
   addMessage(conversation.id, "assistant", content);
   const currentState = state();
   try {
-    let generated = await generateReply(conversation.profile, getConversation(conversation.id).messages, content, currentState.model_level, currentState.upgrades);
-    if (!generated) generated = { messages: ["okay wait that actually makes sense"], shouldEnd: false, endReason: "" };
+    let generated;
+    try {
+      generated = await generateReply(conversation.profile, getConversation(conversation.id).messages, content, currentState.model_level, currentState.upgrades);
+    } catch (error) {
+      console.warn("Gemini reply unavailable; using temporary fallback:", error.message);
+    }
+    if (!generated) generated = { messages: ["sorry, give me a sec — what were you saying?", "my connection's being weird 😭"], shouldEnd: false, endReason: "" };
     const messages = (generated.messages || []).filter(Boolean).slice(0, 3);
     for (const message of messages) addMessage(conversation.id, "user", String(message).slice(0, 1200));
     res.json({ conversation: getConversation(conversation.id), shouldEnd: Boolean(generated.shouldEnd), endReason: generated.endReason || "" });
