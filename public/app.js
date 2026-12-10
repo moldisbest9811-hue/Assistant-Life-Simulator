@@ -15,9 +15,9 @@ function toast(message) {
 }
 function money(value) { return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value || 0); }
 function showView(view) {
-  ["chat", "upgrades", "career", "management"].forEach(name => $(name + "View").classList.toggle("hidden", name !== view));
+  ["chat", "upgrades", "career", "management", "company"].forEach(name => $(name + "View").classList.toggle("hidden", name !== view));
   document.querySelectorAll(".primary-nav .nav-item").forEach(el => el.classList.toggle("active", el.dataset.view === view));
-  $("viewTitle").innerHTML = (view === "chat" ? (activeConversation?.user_name || "New chat") : view === "upgrades" ? "Model upgrades" : view === "management" ? "Management inbox" : "Career overview") + ' <span class="chevron">⌄</span>';
+  $("viewTitle").innerHTML = (view === "chat" ? (activeConversation?.user_name || "New chat") : view === "upgrades" ? "Model upgrades" : view === "management" ? "Management inbox" : view === "company" ? "Company headquarters" : "Career overview") + ' <span class="chevron">⌄</span>';
 }
 async function refreshState() {
   gameState = await api("/api/state");
@@ -121,6 +121,24 @@ function renderUpgrades() {
     catch (e) { toast(e.message); }
   }));
 }
+async function refreshCompany() {
+ const c=await api("/api/company");
+ const root=$("companyDashboard");
+ const card=(title,items,kind)=>'<section class="company-card"><h2>'+title+'</h2>'+items.map(x=>'<article class="company-item"><strong>'+escapeHTML(x.title)+'</strong><p>'+escapeHTML(x.body)+'</p><small>'+escapeHTML(x.meta||"")+'</small>'+(x.action?'<button data-company-action="'+x.action+'" data-id="'+x.id+'">'+escapeHTML(x.button||"Open")+'</button>':"")+'</article>').join("")+'</section>';
+ const finance=card("Financial overview",[{title:money(c.finance.balance)+" available",body:"Operating costs: "+money(c.finance.operatingCosts)+" · Enterprise revenue: "+money(c.finance.contractRevenue),meta:"Company reputation "+Math.round(c.finance.companyReputation)+"/100"}]);
+ const projects=card("Research & development",c.projects.map(p=>({id:p.id,title:p.name,body:p.description,meta:"Cost "+money(p.cost)+" · "+p.research_points+" research points · "+p.status,action:p.status==="available"?"project-start":p.status==="in_progress"?"project-complete":null,button:p.status==="available"?"Fund project":"Complete project"})),"");
+ const contracts=card("Enterprise contracts",c.contracts.map(p=>({id:p.id,title:p.client+" · "+p.tier,body:p.description,meta:"Reward "+money(p.reward)+" · model level "+p.requirement+" · "+p.status,action:p.status==="available"?"contract-accept":p.status==="active"?"contract-deliver":null,button:p.status==="available"?"Accept contract":"Deliver contract"})));
+ const staff=card("Employee directory",c.staff.map(p=>({id:p.id,title:p.name+" · "+p.role,body:p.specialty,meta:"Salary reserve "+money(p.salary*2)+" · morale "+p.morale+"/100 · "+(p.hired?"On team":"Available"),action:p.hired?null:"staff-hire",button:"Hire specialist"})));
+ const incidents=card("Incident command",c.incidents.map(p=>({id:p.id,title:p.title+" · "+p.severity,body:p.description,meta:p.department+" · "+p.status,action:p.status==="open"?"incident-resolve":null,button:"Resolve incident"})));
+ const events=card("Company news & market",c.events.map(p=>({title:p.headline,body:p.body,meta:p.category+" · "+p.created_at})));
+ const market=card("Competitor intelligence",c.market.map(p=>({title:p.name+" · "+p.specialty,body:p.last_move,meta:"Market share "+p.market_share+"% · reputation "+p.reputation})));
+ root.innerHTML=finance+projects+contracts+staff+incidents+events+market+'<section class="company-card"><h2>Operations controls</h2><button data-company-action="incident-new">Generate incident</button> <button data-company-action="market-update">Refresh market intelligence</button> <button data-company-action="team-checkin">Hold team check-in</button></section>';
+ root.querySelectorAll("[data-company-action]").forEach(b=>b.addEventListener("click",async()=>{
+  const act=b.dataset.companyAction,id=encodeURIComponent(b.dataset.id||"");
+  const routes={"project-start":"/api/company/projects/"+id+"/start","project-complete":"/api/company/projects/"+id+"/complete","contract-accept":"/api/company/contracts/"+id+"/accept","contract-deliver":"/api/company/contracts/"+id+"/deliver","staff-hire":"/api/company/staff/"+id+"/hire","incident-resolve":"/api/company/incidents/"+id+"/resolve","incident-new":"/api/company/incidents/random","market-update":"/api/company/market/update","team-checkin":"/api/company/team-checkin"};
+  try{await api(routes[act],{method:"POST",body:"{}"});await refreshCompany();await refreshState();await refreshInbox();toast("Company systems updated.");}catch(e){toast(e.message);}
+ }));
+}
 function renderCareer() {
   const s = gameState.stats, career = gameState.career || {};
   const stats = [
@@ -193,7 +211,7 @@ $("startButton").addEventListener("click", newConversation);
 $("newChat").addEventListener("click", newConversation);
 $("composer").addEventListener("submit", sendMessage);
 $("messageInput").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; });
-document.querySelectorAll(".primary-nav .nav-item").forEach(button => button.addEventListener("click", () => { showView(button.dataset.view); if (button.dataset.view === "management") refreshInbox(); }));
+document.querySelectorAll(".primary-nav .nav-item").forEach(button => button.addEventListener("click", () => { showView(button.dataset.view); if (button.dataset.view === "management") refreshInbox(); if (button.dataset.view === "company") refreshCompany(); }));
 $("collapseSidebar").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
 $("mobileMenu").addEventListener("click", () => $("sidebar").classList.toggle("mobile-open"));
 $("searchButton").addEventListener("click", () => { const term = prompt("Search your conversations:"); if (!term) return; const match = [...$("history").querySelectorAll(".history-item")].find(item => item.textContent.toLowerCase().includes(term.toLowerCase())); if (match) match.click(); else toast("No matching conversation found."); });
