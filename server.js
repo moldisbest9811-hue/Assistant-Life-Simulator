@@ -211,8 +211,8 @@ app.post("/api/company/contracts/:id/accept", (req,res)=>{const r=company.accept
 app.post("/api/company/contracts/:id/deliver", (req,res)=>{const r=company.deliverContract(req.params.id);if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
 app.post("/api/company/staff/:id/hire", (req,res)=>{const r=company.hireStaff(req.params.id);if(r.error)return res.status(400).json(r);world.action("hire");res.json({...r,company:company.dashboard()});});
 app.post("/api/company/team-checkin", (_req,res)=>{const r=company.moraleEvent();if(r.error)return res.status(400).json(r);world.action("checkin");res.json({...r,company:company.dashboard()});});
-app.post("/api/company/incidents/random", (_req,res)=>{const r=company.createIncident();world.action("incident");res.json({...r,company:company.dashboard()});});
-app.post("/api/company/incidents/:id/resolve", (req,res)=>{const r=company.resolveIncident(Number(req.params.id));if(r.error)return res.status(400).json(r);res.json({...r,company:company.dashboard()});});
+app.post("/api/company/incidents/random", (_req,res)=>{const r=company.createIncident();res.json({...r,company:company.dashboard()});});
+app.post("/api/company/incidents/:id/resolve", (req,res)=>{const r=company.resolveIncident(Number(req.params.id));if(r.error)return res.status(400).json(r);world.action("incident");res.json({...r,company:company.dashboard()});});
 app.post("/api/company/market/update", (_req,res)=>res.json({...company.marketUpdate(),company:company.dashboard()}));
 
 app.get("/api/management", (_req, res) => res.json(managementInbox()));
