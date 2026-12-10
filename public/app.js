@@ -15,9 +15,9 @@ function toast(message) {
 }
 function money(value) { return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value || 0); }
 function showView(view) {
-  ["chat", "upgrades", "career"].forEach(name => $(name + "View").classList.toggle("hidden", name !== view));
+  ["chat", "upgrades", "career", "management"].forEach(name => $(name + "View").classList.toggle("hidden", name !== view));
   document.querySelectorAll(".primary-nav .nav-item").forEach(el => el.classList.toggle("active", el.dataset.view === view));
-  $("viewTitle").innerHTML = (view === "chat" ? (activeConversation?.user_name || "New chat") : view === "upgrades" ? "Model upgrades" : "Career overview") + ' <span class="chevron">⌄</span>';
+  $("viewTitle").innerHTML = (view === "chat" ? (activeConversation?.user_name || "New chat") : view === "upgrades" ? "Model upgrades" : view === "management" ? "Management inbox" : "Career overview") + ' <span class="chevron">⌄</span>';
 }
 async function refreshState() {
   gameState = await api("/api/state");
@@ -174,13 +174,23 @@ $("startButton").addEventListener("click", newConversation);
 $("newChat").addEventListener("click", newConversation);
 $("composer").addEventListener("submit", sendMessage);
 $("messageInput").addEventListener("input", e => { e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; });
-document.querySelectorAll(".primary-nav .nav-item").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
+document.querySelectorAll(".primary-nav .nav-item").forEach(button => button.addEventListener("click", () => { showView(button.dataset.view); if (button.dataset.view === "management") refreshInbox(); }));
 $("collapseSidebar").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
 $("mobileMenu").addEventListener("click", () => $("sidebar").classList.toggle("mobile-open"));
 $("searchButton").addEventListener("click", () => { const term = prompt("Search your conversations:"); if (!term) return; const match = [...$("history").querySelectorAll(".history-item")].find(item => item.textContent.toLowerCase().includes(term.toLowerCase())); if (match) match.click(); else toast("No matching conversation found."); });
 $("attachButton").addEventListener("click", () => $("fileInput").click());
 $("fileInput").addEventListener("change", event => { const file = event.target.files?.[0]; if (file) uploadAttachment(file); event.target.value = ""; });
-$("topMenu").addEventListener("click", () => toast("Conversation options are coming soon."));
+document.querySelectorAll("[data-shift]").forEach(button => button.addEventListener("click", async () => {
+  try { await api("/api/shifts/start", {method:"POST",body:JSON.stringify({type:button.dataset.shift})}); await refreshState(); await refreshInbox(); toast(button.dataset.shift + " shift started."); }
+  catch (e) { toast(e.message); }
+}));
+$("endShift").addEventListener("click", async () => {
+  try { const result = await api("/api/shifts/end", {method:"POST",body:"{}"}); await refreshState(); await refreshInbox(); toast(`Shift complete · Salary ${money(result.salary)} · Bonus ${money(result.bonus)}`); }
+  catch (e) { toast(e.message); }
+});
+$("refreshInbox").addEventListener("click", refreshInbox);
+$("simulateEvent").addEventListener("click", async () => { try { await api("/api/management/simulate-event", {method:"POST",body:"{}"}); await refreshInbox(); toast("Management sent an update."); } catch(e) { toast(e.message); } });
+$("topMenu").addEventListener("click", () => { showView("management"); refreshInbox(); });
 window.addEventListener("error", event => {
   console.error("Interface error:", event.error || event.message);
   toast("Interface error. Open the browser console for details.");
