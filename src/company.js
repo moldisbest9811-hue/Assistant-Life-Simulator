@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS company_market (
 );
 `);
 
+const staffColumns = db.prepare("PRAGMA table_info(company_staff)").all().map(row => row.name);
+if (!staffColumns.includes("hired")) db.exec("ALTER TABLE company_staff ADD COLUMN hired INTEGER NOT NULL DEFAULT 0");
+if (!staffColumns.includes("hired_at")) db.exec("ALTER TABLE company_staff ADD COLUMN hired_at TEXT");
+
 const projects = [
  ["reasoning_lab","Reasoning Research Lab","Research","Develop a stronger multi-step reasoning architecture.",1800,5,3],
  ["vision_stack","Vision Systems","Research","Build image and document understanding capabilities.",2600,7,5],
