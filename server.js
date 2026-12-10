@@ -72,6 +72,13 @@ app.post("/api/conversations/:id/messages", async (req, res) => {
       generated = await generateReply(conversation.profile, history, content, currentState.model_level, currentState.upgrades);
     } catch (error) {
       console.warn("NPC reply generation failed:", error.message);
+      if (error.quotaExhausted) {
+        return res.status(429).json({
+          error: "Gemini's daily free-tier quota is exhausted. Your message was not sent or saved. Check your Google AI Studio quota or wait for the daily reset.",
+          quotaExhausted: true,
+          retryable: false
+        });
+      }
       return res.status(503).json({
         error: "Gemini is temporarily unavailable. Your message wasn't sent—please try again in a moment.",
         retryable: true
