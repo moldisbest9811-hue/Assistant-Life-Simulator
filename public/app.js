@@ -99,22 +99,39 @@ function renderCareer() {
 async function sendMessage(event) {
   event.preventDefault();
   if (!activeConversation || activeConversation.status !== "open") return;
+  const conversationId = activeConversation.id;
   const input = $("messageInput"); const content = input.value.trim(); if (!content) return;
   input.value = ""; input.style.height = "auto";
-  const button = $("composer").querySelector('button[type="submit"]'); button.disabled = true;
+  const button = $("composer").querySelector('button[type="submit"]');
+  const originalDisabled = button.disabled;
+  button.disabled = true;
+  input.disabled = true;
   const typing = document.createElement("div");
   typing.className = "message user typing-message";
   typing.innerHTML = '<div class="typing-bubble" aria-label="User is typing"><i></i><i></i><i></i></div>';
   $("messages").appendChild(typing);
   $("messages").scrollTop = $("messages").scrollHeight;
   try {
-    const result = await api("/api/conversations/" + activeConversation.id + "/messages", { method: "POST", body: JSON.stringify({ content }) });
-    typing.remove();
-    renderConversation(result.conversation);
-    if (result.shouldEnd) await finishConversation(result.endReason || "The user has ended the conversation.");
+    const result = await api("/api/conversations/" + conversationId + "/messages", { method: "POST", body: JSON.stringify({ content }) });
+    if (activeConversation?.id === conversationId) {
+      typing.remove();
+      renderConversation(result.conversation);
+      if (result.shouldEnd) await finishConversation(result.endReason || "The user has ended the conversation.");
+    }
     await refreshState(); await refreshHistory();
-  } catch (e) { typing.remove(); toast(e.message); input.value = content; }
-  finally { button.disabled = false; input.focus(); }
+  } catch (e) {
+    typing.remove();
+    toast(e.message);
+    if (activeConversation?.id === conversationId) input.value = content;
+  } finally {
+    if (activeConversation?.id === conversationId) {
+      button.disabled = activeConversation.status !== "open";
+      input.disabled = activeConversation.status !== "open";
+      input.focus();
+    } else {
+      button.disabled = originalDisabled;
+    }
+  }
 }
 async function finishConversation(reason) {
   const rating = Math.max(1, Math.min(5, Math.round(3 + (gameState.reputation - 50) / 30)));
