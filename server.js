@@ -6,7 +6,7 @@ const { generateUser, generateReply } = require("./src/gemini");
 
 const app = express();
 app.use(express.json({ limit: "1mb" }));
-const app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "Assistant Life Simulator" }));
 app.get("/api/state", (_req, res) => res.json(state()));
